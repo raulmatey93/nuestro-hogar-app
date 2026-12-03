@@ -18,6 +18,7 @@ const ERRORES = {
   codigo_caducado: 'El código ha caducado. Pide uno nuevo.',
   demasiados_intentos: 'Has fallado demasiadas veces. Pide un código nuevo.',
   sin_conexion: 'No hay conexión con el servidor. Comprueba tu conexión y vuelve a intentarlo.',
+  lento: 'El servidor está tardando en responder. Espera un momento y vuelve a intentarlo.',
   no_autorizado: 'Tu sesión ya no es válida. Vuelve a entrar con tu correo.',
   no_encontrado: 'Ese dispositivo ya no existe. La lista se ha actualizado.',
   respuesta_invalida: 'El servidor ha respondido algo que no entendemos. Inténtalo de nuevo en un momento.',

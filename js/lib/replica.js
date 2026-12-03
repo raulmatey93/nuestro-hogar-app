@@ -107,6 +107,10 @@ export function fusionarServidor(estado, respuesta) {
 const MAX_ENVIO = 100; // la ventana de idempotencia del servidor es de 150 ids
 const MAX_RECHAZOS = 20;
 
+// La primera descarga lee todas las hojas y el servidor puede esperar hasta 20 s al candado (NH_LOCK_WAIT_MS):
+// con el tope general de 8 s, una app recién instalada no terminaba nunca su primera sincronización.
+export const TIEMPO_SYNC_MS = 60000;
+
 /**
  * Controlador de sincronización. `llamar(accion, payload)` y `persistir(estado)` se inyectan.
  * opciones: {uuid, ahora, leerToken, alSinSesion(tokenUsado)}
@@ -151,7 +155,7 @@ export function crearSincronizador(llamar, persistir, opciones = {}) {
     avisar();
     const enviadas = estado.cola.slice(0, MAX_ENVIO);
     try {
-      const r = await llamar('sync', { since: estado.since, mutations: enviadas });
+      const r = await llamar('sync', { since: estado.since, mutations: enviadas }, { tiempoMaxMs: TIEMPO_SYNC_MS });
       const antes = estado.cola.length;
       const res = fusionarServidor(estado, r);
       estado = res.estado;

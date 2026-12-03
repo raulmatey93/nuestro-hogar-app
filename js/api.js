@@ -14,7 +14,7 @@ export class ErrorApi extends Error {
 export const TIEMPO_MAX_MS = 8000;
 
 /**
- * POST {action, token, payload}. Devuelve `data` o lanza ErrorApi (sin_conexion si pasan 8 s).
+ * POST {action, token, payload}. Devuelve `data` o lanza ErrorApi (sin_conexion sin red; lento si pasan 8 s).
  * `opciones.tiempoMaxMs` alarga la espera en tareas largas pedidas a propósito (importar tickets).
  */
 export async function llamar(accion, payload = {}, opciones = {}) {
@@ -28,6 +28,15 @@ export async function llamar(accion, payload = {}, opciones = {}) {
   }
 }
 
+// Cortado por el tope de espera con el dispositivo conectado: el servidor tarda, no falta la red (red = false:
+// las pantallas no dicen «Sin conexión» y muestran este mensaje; la sincronización lo reintenta igual).
+function sinRespuesta(signal) {
+  if (signal.aborted && globalThis.navigator?.onLine !== false) {
+    return new ErrorApi('lento', 'El servidor está tardando en responder. Inténtalo de nuevo en un momento.', false);
+  }
+  return new ErrorApi('sin_conexion', 'Sin conexión', true);
+}
+
 async function pedir(accion, payload, token, signal) {
   let resp;
   try {
@@ -38,14 +47,14 @@ async function pedir(accion, payload, token, signal) {
       body: JSON.stringify({ action: accion, token, payload }),
     });
   } catch {
-    throw new ErrorApi('sin_conexion', 'Sin conexión', true);
+    throw sinRespuesta(signal);
   }
   if (!resp.ok) throw new ErrorApi('sin_conexion', `Respuesta HTTP ${resp.status}`, true);
   let cuerpo;
   try {
     cuerpo = await resp.json();
   } catch {
-    if (signal.aborted) throw new ErrorApi('sin_conexion', 'Sin conexión', true);
+    if (signal.aborted) throw sinRespuesta(signal);
     throw new ErrorApi('respuesta_invalida', 'El servidor devolvió una respuesta ilegible', false);
   }
   if (!cuerpo || cuerpo.ok !== true) {

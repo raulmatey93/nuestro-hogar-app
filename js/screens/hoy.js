@@ -72,7 +72,8 @@ export function useClima(hoyIso, ahora) {
   const cargar = async () => {
     setS((p) => ({ ...p, cargando: true }));
     try {
-      const datos = await llamar('clima.hoy');
+      // Guardar la previsión toma el candado del servidor, que una sincronización larga puede tener ocupado.
+      const datos = await llamar('clima.hoy', {}, { tiempoMaxMs: 30000 });
       setS({ datos, error: null, cargando: false });
       db.guardar('clima', datos).catch(() => {});
     } catch (error) {
@@ -113,13 +114,13 @@ export function useClima(hoyIso, ahora) {
 
   // Una previsión de otro día (por ejemplo, la de ayer sin conexión a medianoche) no se muestra como si fuera de hoy.
   const datos = s.datos && hoyMadrid(new Date(s.datos.actualizado)) === hoyIso ? s.datos : null;
-  return { ...s, datos, reintentar: cargar };
+  return { ...s, datos, deOtroDia: !!s.datos && !datos, reintentar: cargar };
 }
 
 // ---------- El tiempo ----------
 
 function Tiempo({ clima, ahora }) {
-  const { datos, error, cargando, reintentar } = clima;
+  const { datos, error, cargando, deOtroDia, reintentar } = clima;
   if (!datos) {
     if (cargando) return html`<${Cargando} filas=${3} etiqueta="Cargando el tiempo" />`;
     if (error && error.code === 'clima_sin_ubicacion') {
@@ -129,7 +130,9 @@ function Tiempo({ clima, ahora }) {
     if (error && error.red) {
       return html`<${ErrorEstado} titulo="Sin conexión" texto="El tiempo aparecerá cuando vuelva la conexión." reintentar=${reintentar} />`;
     }
-    return html`<${ErrorEstado} titulo="No se ha podido cargar el tiempo" texto=${error && error.message} reintentar=${reintentar} />`;
+    const texto = (error && error.message)
+      || (deOtroDia ? 'La única previsión que ha llegado es de otro día. Vuelve a intentarlo en un momento.' : 'Inténtalo de nuevo en un momento.');
+    return html`<${ErrorEstado} titulo="No se ha podido cargar el tiempo" texto=${texto} reintentar=${reintentar} />`;
   }
 
   const { actual = {}, hoy = {}, manana = null } = datos;
