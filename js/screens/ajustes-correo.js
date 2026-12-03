@@ -10,6 +10,7 @@ import { relativo, fechaLarga } from '../lib/dates.js';
 
 const TIPOS = [
   { id: 'pedido', nombre: 'Pedidos' },
+  { id: 'gasolina', nombre: 'Gasolina' },
   { id: 'factura', nombre: 'Facturas' },
   { id: 'cita', nombre: 'Citas' },
 ];
@@ -44,6 +45,8 @@ function leerConfig(filas) {
   return {
     crudo,
     remitentes: Array.isArray(crudo.remitentes) ? crudo.remitentes.filter((r) => r && r.dominio) : [],
+    amazonActivo: !(crudo.amazon && crudo.amazon.activo === false),
+    petroprixActivo: !(crudo.petroprix && crudo.petroprix.activo === false),
     resumenActivo: !(crudo.resumen && crudo.resumen.activo === false),
     copiasActivas: !(crudo.copias && crudo.copias.activo === false),
   };
@@ -57,6 +60,7 @@ function frase(r) {
   cuenta(r.pedidos, 'pedido', 'pedidos');
   cuenta(r.facturas, 'factura', 'facturas');
   cuenta(r.citas, 'cita sugerida', 'citas sugeridas');
+  cuenta(r.repostajes, 'repostaje', 'repostajes');
   cuenta(r.revisar, 'para revisar', 'para revisar');
   cuenta(r.repetidos, 'repetido', 'repetidos');
   cuenta(r.rechazados, 'rechazado', 'rechazados');
@@ -105,7 +109,7 @@ function Remitentes({ cfg }) {
 
   return html`<div>
     ${cfg.remitentes.length === 0
-      ? html`<p class="texto-2">Todavía no hay remitentes. Añade el dominio de una tienda o de un servicio para que se lea su correo.</p>`
+      ? html`<p class="texto-2">Aparte de Amazon y Petroprix, no hay remitentes. Añade el dominio de otra tienda o de un servicio para que se lea su correo.</p>`
       : html`<ul class="filas">${cfg.remitentes.map((r) => html`<li class="fila" key=${r.dominio}>
           <div class="fila__principal">
             <span class="fila__titulo">${r.dominio}</span>
@@ -244,6 +248,12 @@ function Correo() {
 
   return html`<${Seccion} titulo="Correo"
     ayuda="Solo se lee: la app nunca envía ni borra correos. De cada mensaje se guardan únicamente los datos extraídos.">
+    <${Interruptor} etiqueta="Leer los pedidos de Amazon" marcado=${cfg.amazonActivo}
+      onCambio=${(v) => cambiar('Ajustes', 'correo', { valor: { ...cfg.crudo, amazon: { ...(cfg.crudo.amazon || {}), activo: v } } })} />
+    <p class="texto-2">Amazon no hace falta añadirlo: de sus correos salen los pedidos, lo que cuestan y cuándo llegan. La publicidad se ignora.</p>
+    <${Interruptor} etiqueta="Leer los tickets de Petroprix" marcado=${cfg.petroprixActivo}
+      onCambio=${(v) => cambiar('Ajustes', 'correo', { valor: { ...cfg.crudo, petroprix: { ...(cfg.crudo.petroprix || {}), activo: v } } })} />
+    <p class="texto-2">Los tickets de Petroprix que lleguen por correo se apuntan solos en Gasolina.</p>
     <${Remitentes} cfg=${cfg} />
     <div class="ajustes__acciones">
       <${Boton} icono="correo" ocupado=${revisando} disabled=${revisando} onClick=${revisar}>Revisar el correo ahora<//>

@@ -50,7 +50,7 @@ export async function comprimirFoto(archivo) {
   throw new Error('La foto sigue siendo demasiado grande incluso reducida.');
 }
 
-function leerBase64(archivo) {
+export function leerBase64(archivo) {
   return new Promise((resolver, rechazar) => {
     const lector = new FileReader();
     lector.onload = () => resolver(String(lector.result).split(',')[1] || '');

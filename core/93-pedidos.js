@@ -93,5 +93,49 @@ NH.pedidos = (function () {
     return out;
   }
 
-  return { ESTADOS: ESTADOS, abierto: abierto, articulos: articulos, enCamino: enCamino, clasificar: clasificar, llegadas: llegadas, avisos: avisos };
+  function round2(x) { return Math.round(x * 100) / 100; }
+
+  /** Día en que se hizo el pedido: fechaPedido o, si no la tiene, el día en que se apuntó. */
+  function diaPedido(p) {
+    var f = String((p && p.fechaPedido) || '').slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(f)) return f;
+    var c = String((p && p.creado) || '').slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(c) ? c : '';
+  }
+
+  /**
+   * Compras de un mes ('AAAA-MM'): { mes, pedidos, total, sinImporte, porLlegar, devuelto, cancelados, porTienda: [{ tienda, total, pedidos }] }.
+   * El total no cuenta lo cancelado ni lo devuelto (lo devuelto se suma aparte). Pedidos del más reciente al más antiguo.
+   */
+  function gastoMes(pedidos, mes) {
+    var del = (pedidos || []).filter(function (p) { return p && !p.borrado && diaPedido(p).slice(0, 7) === mes; })
+      .sort(function (a, b) { return diaPedido(b).localeCompare(diaPedido(a)); });
+    var r = { mes: mes, pedidos: del, total: 0, sinImporte: 0, porLlegar: 0, devuelto: 0, cancelados: 0, porTienda: [] };
+    var tiendas = {};
+    del.forEach(function (p) {
+      var e = estado(p);
+      var tieneImporte = typeof p.importe === 'number' && isFinite(p.importe);
+      if (e === 'cancelado') { r.cancelados++; return; }
+      if (abierto(p)) r.porLlegar++;
+      if (e === 'devuelto') { if (tieneImporte) r.devuelto += p.importe; return; }
+      if (!tieneImporte) { r.sinImporte++; return; }
+      r.total += p.importe;
+      var t = String(p.tienda || '').trim() || 'Sin tienda';
+      var k = NH.util.normalizeText(t);
+      if (!tiendas[k]) { tiendas[k] = { tienda: t, total: 0, pedidos: 0 }; r.porTienda.push(tiendas[k]); }
+      else if (tiendas[k].tienda === tiendas[k].tienda.toLowerCase() && t !== t.toLowerCase()) tiendas[k].tienda = t;
+      tiendas[k].total += p.importe;
+      tiendas[k].pedidos++;
+    });
+    r.total = round2(r.total);
+    r.devuelto = round2(r.devuelto);
+    r.porTienda.forEach(function (x) { x.total = round2(x.total); });
+    r.porTienda.sort(function (a, b) { return b.total - a.total; });
+    return r;
+  }
+
+  return {
+    ESTADOS: ESTADOS, abierto: abierto, articulos: articulos, enCamino: enCamino, clasificar: clasificar, llegadas: llegadas, avisos: avisos,
+    diaPedido: diaPedido, gastoMes: gastoMes
+  };
 })();

@@ -19,6 +19,7 @@ import { Casa } from './screens/casa.js';
 import { Piscina } from './screens/piscina.js';
 import { Bebe } from './screens/bebe.js';
 import { Paquetes } from './screens/paquetes.js';
+import { Gasolina } from './screens/gasolina.js';
 import { Documentos } from './screens/documentos.js';
 
 // Las pantallas de Más (casa, piscina…) marcan «Más» como activo en la barra.
@@ -34,7 +35,7 @@ const DESTINOS = [
 // Pantallas por primer segmento de la ruta.
 const PANTALLAS = {
   hoy: Hoy, compra: Compra, agenda: Agenda, dinero: Dinero, mas: Mas,
-  casa: Casa, piscina: Piscina, bebe: Bebe, paquetes: Paquetes, documentos: Documentos, ajustes: Ajustes,
+  casa: Casa, piscina: Piscina, bebe: Bebe, paquetes: Paquetes, gasolina: Gasolina, documentos: Documentos, ajustes: Ajustes,
 };
 
 // Panel del «+»: cada alta habitual a dos toques. Cada pantalla abre su hoja con ?nuevo=…

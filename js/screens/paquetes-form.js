@@ -15,6 +15,9 @@ export const ESTADOS = [
   { valor: 'cancelado', texto: 'Cancelado' },
 ];
 
+/** Enlace para abrir el pedido: el de la tienda o, en pedidos antiguos, el que se guardó como seguimiento. */
+export const enlaceDe = (p) => (p && esEnlace(p.enlace) ? p.enlace : p && esEnlace(p.seguimiento) ? p.seguimiento : '');
+
 export const etiquetaEstado = (e) => (ESTADOS.find((x) => x.valor === String(e || '').toLowerCase()) || { texto: e || 'Sin estado' }).texto;
 
 /** Artículos → una línea por artículo («2 x Pañales» si la cantidad no es 1). */
@@ -36,7 +39,7 @@ export function textoAArticulos(texto, previos = []) {
 }
 
 const VACIO = {
-  id: null, tienda: '', numero: '', articulos: '', importe: '', fechaPedido: '', llegadaEstimada: '', transportista: '', seguimiento: '',
+  id: null, tienda: '', numero: '', articulos: '', importe: '', fechaPedido: '', llegadaEstimada: '', transportista: '', enlace: '',
   estado: 'pedido', quien: '', regalo: false, paraQuien: '', devolucionHasta: '', garantiaHasta: '', notas: '',
 };
 
@@ -45,7 +48,7 @@ function desdePedido(p, hoyIso) {
   return {
     id: p.id, tienda: p.tienda || '', numero: p.numero || '', articulos: articulosATexto(p),
     importe: typeof p.importe === 'number' ? String(p.importe).replace('.', ',') : '', fechaPedido: p.fechaPedido || '',
-    llegadaEstimada: p.llegadaEstimada || '', transportista: p.transportista || '', seguimiento: p.seguimiento || '',
+    llegadaEstimada: p.llegadaEstimada || '', transportista: p.transportista || '', enlace: enlaceDe(p),
     estado: String(p.estado || 'pedido').toLowerCase(), quien: p.quien || '', regalo: !!p.regalo, paraQuien: p.paraQuien || '',
     devolucionHasta: p.devolucionHasta || '', garantiaHasta: p.garantiaHasta || '', notas: p.notas || '',
   };
@@ -69,16 +72,18 @@ export function PedidoHoja({ pedido, hoyIso, onCerrar }) {
       importe = parsearPrecio(f.importe);
       if (importe === null) { setError('Escribe el importe como un número, por ejemplo 24,90.'); return; }
     }
-    const seguimiento = f.seguimiento.trim();
-    if (seguimiento && !esEnlace(seguimiento)) { setError('El seguimiento debe ser un enlace completo que empiece por https://.'); return; }
+    const enlace = f.enlace.trim();
+    if (enlace && !esEnlace(enlace)) { setError('El enlace debe ser completo y empezar por https://.'); return; }
     const previos = pedido && pedido.id ? globalThis.NH.pedidos.articulos(pedido) : [];
     const campos = {
       tienda, numero: f.numero.trim(), articulos: textoAArticulos(f.articulos, previos), importe,
       fechaPedido: fechaValida(f.fechaPedido) || null, llegadaEstimada: fechaValida(f.llegadaEstimada) || null,
-      transportista: f.transportista.trim(), seguimiento, estado: f.estado, quien: f.quien || '', regalo: f.regalo,
+      transportista: f.transportista.trim(), enlace, estado: f.estado, quien: f.quien || '', regalo: f.regalo,
       paraQuien: f.regalo ? f.paraQuien.trim() : '', devolucionHasta: fechaValida(f.devolucionHasta) || null,
       garantiaHasta: fechaValida(f.garantiaHasta) || null, notas: f.notas.trim(),
     };
+    // Antes el enlace se guardaba en «seguimiento»: si lo que hay ahí es un enlace, pasa a «enlace». Un código se conserva.
+    if (pedido.id && esEnlace(pedido.seguimiento)) campos.seguimiento = '';
     const sensible = mensajeSensible(campos);
     if (sensible) { setError(sensible); return; }
     if (pedido.id) cambiar('Pedidos', pedido.id, campos); else insertar('Pedidos', { ...campos, origen: 'manual' });
@@ -103,7 +108,7 @@ export function PedidoHoja({ pedido, hoyIso, onCerrar }) {
         <${Campo} etiqueta="Transportista" name="ped-transp" value=${f.transportista} onInput=${poner('transportista')} autocomplete="off" />
         <${Campo} etiqueta="Importe (€)" name="ped-importe" inputmode="decimal" value=${f.importe} onInput=${poner('importe')} autocomplete="off" />
       </div>
-      <${Campo} etiqueta="Enlace de seguimiento" name="ped-seg" type="url" value=${f.seguimiento} onInput=${poner('seguimiento')} placeholder="https://" autocomplete="off" />
+      <${Campo} etiqueta="Enlace del pedido o del seguimiento" name="ped-seg" type="url" value=${f.enlace} onInput=${poner('enlace')} placeholder="https://" autocomplete="off" />
       <div class="formulario__par">
         <${Campo} etiqueta="Devolución hasta" name="ped-dev" type="date" value=${f.devolucionHasta} onInput=${poner('devolucionHasta')} />
         <${Campo} etiqueta="Garantía hasta" name="ped-gar" type="date" value=${f.garantiaHasta} onInput=${poner('garantiaHasta')} />

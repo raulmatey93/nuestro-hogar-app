@@ -6,6 +6,11 @@
 .paquete > .fila, .bebe-item > .fila { flex: 1; min-width: 0; }
 .paquete > .btn, .bebe-item > .btn { flex-shrink: 0; min-height: 44px; }
 
+/* Paquetes: selector de mes y lista de lo comprado. */
+.paq-mes { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+.paq-mes h2 { margin: 0; text-align: center; text-wrap: balance; }
+.paq-mes__lista { margin: var(--space-md) 0 0; font-size: var(--text-base); }
+
 .bebe-hecho .fila__titulo { color: var(--color-muted); text-decoration: line-through; }
 .bebe-peligro { color: var(--color-error); align-self: flex-start; }
 .bebe-fuente { margin: 0; max-width: 60ch; }

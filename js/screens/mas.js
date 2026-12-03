@@ -6,7 +6,8 @@ export const SECCIONES_MAS = [
   { ruta: '/casa', etiqueta: 'Casa y ventilación', texto: 'Humedad, aparatos, revisiones y averías', icono: 'casa' },
   { ruta: '/piscina', etiqueta: 'Piscina', texto: 'Lecturas, presión del filtro y dosis', icono: 'piscina' },
   { ruta: '/bebe', etiqueta: 'Bebé', texto: 'Vacunas, tallas, hitos y lista para salir', icono: 'bebe' },
-  { ruta: '/paquetes', etiqueta: 'Paquetes', texto: 'Pedidos en camino y devoluciones', icono: 'paquete' },
+  { ruta: '/paquetes', etiqueta: 'Paquetes', texto: 'Compras del mes, lo que está en camino y devoluciones', icono: 'paquete' },
+  { ruta: '/gasolina', etiqueta: 'Gasolina', texto: 'Gasto del mes, litros y precio medio', icono: 'gasolina' },
   { ruta: '/documentos', etiqueta: 'Documentos', texto: 'Índice, etiquetas y vencimientos', icono: 'documento' },
   { ruta: '/ajustes', etiqueta: 'Ajustes', texto: 'Personas, ubicación, correo y dispositivos', icono: 'ajustes' },
 ];

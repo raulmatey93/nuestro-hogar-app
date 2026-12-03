@@ -36,12 +36,18 @@ NH.sensibles = (function () {
     return resto === 1;
   }
 
+  function esTarjeta(digitos) { return digitos.length >= 13 && digitos.length <= 19 && luhn(digitos); }
+
   function hayTarjeta(texto) {
     // 13–19 dígitos seguidos o separados por espacios o guiones, sin más dígitos pegados.
     var re = /(?<!\d)\d(?:[ -]?\d){12,18}(?![ -]?\d)/g, m;
     while ((m = re.exec(texto))) {
-      var digitos = m[0].replace(/[^0-9]/g, '');
-      if (digitos.length >= 13 && digitos.length <= 19 && luhn(digitos)) return true;
+      var grupos = m[0].split(/[ -]/);
+      // Con separadores, solo cuenta si se agrupa como una tarjeta (4-4-4-4…, o 4-6-5 / 4-6-4): así no saltan
+      // los números de pedido (405-1234567-1234567) ni de factura simplificada (99-001-26000012345).
+      // Si no, se mira cada grupo por separado, por si hay una tarjeta sin espacios junto a otro número.
+      var comoTarjeta = grupos.length === 1 || /^\d{4}( \d{4}){2,3}( \d{1,4})?$|^\d{4}(-\d{4}){2,3}(-\d{1,4})?$|^\d{4}[ -]\d{6}[ -]\d{4,5}$/.test(m[0]);
+      if (comoTarjeta ? esTarjeta(grupos.join('')) : grupos.some(esTarjeta)) return true;
     }
     return false;
   }
