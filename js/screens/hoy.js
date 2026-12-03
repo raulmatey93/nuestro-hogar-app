@@ -263,7 +263,8 @@ function Ventilacion({ clima, lecturas, ahora }) {
     </div>
     ${v ? html`
       <p class="ventila__hora num">${horasTexto(v, hoyMadrid(ahora))}</p>
-      <p class="texto-2">${v.motivo}${v.duracion ? `. Basta con ${v.duracion.texto}.` : '.'}</p>
+      ${v.duracion && html`<p class="ventila__tiempo">Abre las ventanas ${v.duracion.texto}</p>`}
+      <p class="texto-2">${v.motivo}.</p>
     ` : html`
       <p class="ventila__hora">Hoy no conviene ventilar</p>
       <p class="texto-2">${r.nota || 'No hay horas sin lluvia ni viento fuerte en las próximas 24 h.'}</p>
@@ -277,7 +278,7 @@ function Ventilacion({ clima, lecturas, ahora }) {
         <dt>Dentro</dt>
         <dd class=${dentro ? 'num' : 'tenue'}>${dentro ? dentroTexto.filter(Boolean).join(', ') : 'sin medir'}</dd>
       </div>
-      ${v && num(v.hrAlCalentar) !== null && html`<div class="comparativa__fila">
+      ${v && !v.tDentroSupuesta && num(v.hrAlCalentar) !== null && html`<div class="comparativa__fila">
         <dt>Ese aire, ya caliente</dt>
         <dd class="num">${Math.round(v.hrAlCalentar)} % de humedad</dd>
       </div>`}

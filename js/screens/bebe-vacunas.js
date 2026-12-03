@@ -9,6 +9,15 @@ import { diasTexto, fechaValida, mensajeSensible } from './bebe-comun.js';
 
 const vacio = { id: null, nombre: '', dosis: '', edad: '', fechaPrevista: '', fechaPuesta: '', notas: '' };
 
+/** «Fuente: …» con la dirección web como enlace: una URL larga sin espacios sacaba la hoja de la pantalla. */
+function Fuente({ texto }) {
+  if (!texto) return html`<p class="texto-2">Fuente: añadida a mano</p>`;
+  const m = /https?:\/\/\S+/.exec(texto);
+  if (!m) return html`<p class="texto-2 bebe-fuente">Fuente: ${texto}</p>`;
+  const antes = texto.slice(0, m.index).trim();
+  return html`<p class="texto-2 bebe-fuente">Fuente: ${antes} <a href=${m[0]} target="_blank" rel="noopener noreferrer">Abrir el documento</a></p>`;
+}
+
 /** Vacunas: calendario oficial de la Comunitat Valenciana, próximas y puestas. */
 export function Vacunas({ bebe, hoyIso }) {
   const NH = globalThis.NH;
@@ -98,7 +107,7 @@ export function Vacunas({ bebe, hoyIso }) {
           ayuda="Déjala vacía si aún no se ha puesto." />
         ${!ed.fechaPuesta && html`<${Boton} icono="check" onClick=${puesta}>Se puso hoy<//>`}
         <${Campo} etiqueta="Notas" name="vac-notas" multilinea value=${ed.notas} onInput=${poner('notas')} />
-        ${ed.id && html`<p class="texto-2">Fuente: ${(vacunas.find((v) => v.id === ed.id) || {}).fuente || 'añadida a mano'}</p>`}
+        ${ed.id && html`<${Fuente} texto=${(vacunas.find((v) => v.id === ed.id) || {}).fuente} />`}
         ${error && html`<p class="nota nota--aviso" role="alert"><${Icono} nombre="alerta" tam=${16} />${error}</p>`}
         ${ed.id && html`<${Boton} tipo="texto" icono="basura" class="bebe-peligro" onClick=${() => { eliminar('Vacunas', ed.id); setEd(null); }}>Eliminar vacuna<//>`}
       </div>`}

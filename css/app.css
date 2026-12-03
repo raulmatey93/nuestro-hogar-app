@@ -152,6 +152,11 @@ h2 { font-size: var(--text-lg); }
   border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card);
   background: var(--color-paper); color: var(--color-ink); font-size: 1rem;
 }
+/* Safari en iPhone da a los campos de fecha un ancho mínimo propio que no respeta width: 100% y saca la hoja de la pantalla. */
+.campo__control[type="date"], .campo__control[type="time"], .campo__control[type="datetime-local"], .campo__control[type="month"] {
+  -webkit-appearance: none; appearance: none; min-width: 0; display: block;
+}
+.campo__control::-webkit-date-and-time-value { text-align: left; }
 .campo__control::placeholder { color: var(--color-muted); opacity: 1; }
 .campo__control:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .campo__control[aria-invalid="true"] { border-color: var(--color-error); }
@@ -208,15 +213,15 @@ h2 { font-size: var(--text-lg); }
   background: var(--color-velo); color: var(--color-ink);
   overscroll-behavior: contain;
 }
-.hoja[open] { display: grid; align-items: end; }
+.hoja[open] { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; overflow-x: clip; }
 .hoja::backdrop { background: transparent; }
 .hoja__panel {
-  display: flex; flex-direction: column; width: 100%; max-height: 90dvh; color: var(--color-ink);
+  display: flex; flex-direction: column; width: 100%; min-width: 0; max-height: 90dvh; color: var(--color-ink);
   border-top: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card) var(--radius-card) 0 0;
   background: var(--color-superficie); animation: hoja-entra var(--dur-short) var(--ease-out);
 }
 .hoja__cabecera { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-sm) var(--space-md) var(--space-xs); background: var(--color-superficie); }
-.hoja__cuerpo { overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-xs) var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom)); }
+.hoja__cuerpo { overflow: auto; min-width: 0; overflow-wrap: break-word; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-xs) var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom)); }
 .hoja__pie { display: flex; gap: var(--space-sm); justify-content: flex-end; flex-wrap: wrap; }
 @keyframes hoja-entra { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (min-width: 60rem) {
@@ -307,6 +312,7 @@ h2 { font-size: var(--text-lg); }
   line-height: 1.05; letter-spacing: var(--tracking-display); color: var(--color-ink);
 }
 .trayecto__unidad { font-size: var(--text-lg); }
+.ventila__tiempo { margin: var(--space-xs) 0 0; font-size: var(--text-lg); font-weight: 500; color: var(--color-ink); }
 .comparativa { margin: 0; }
 .comparativa__fila { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-md); padding-block: var(--space-xs); border-top: var(--rule-hair) solid var(--color-rule); }
 .comparativa__fila:last-child { border-bottom: var(--rule-hair) solid var(--color-rule); }

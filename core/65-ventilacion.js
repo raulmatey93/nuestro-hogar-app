@@ -13,6 +13,14 @@ NH.ventilacion = (function () {
     hrConviene: 65,
     hrOpcional: 60,
     horasDeshum: 6,
+    // Solo se proponen horas en las que se está despierto: de horaDesde a horaHasta (sin incluirla).
+    horaDesde: 8,
+    horaHasta: 22,
+    // Sin medición de dentro se supone esta temperatura (en los meses de calor, la segunda).
+    tDentro: 20,
+    tDentroCalor: 25,
+    // Sin medición, horas casi igual de secas (hasta esta diferencia, g/m³) se desempatan por temperatura.
+    toleranciaAh: 0.5,
     mesesFrios: [11, 12, 1, 2, 3],
     mesesCalor: [6, 7, 8, 9]
   };
@@ -158,7 +166,9 @@ NH.ventilacion = (function () {
     return lista.map(function (h) {
       var ah = ahRaw(h.temp, h.hr);
       var razon = null;
-      if (esNum(h.lluviaProb) && h.lluviaProb >= u.lluviaMax) razon = 'lluvia';
+      var hl = +h.hora.slice(11, 13);
+      if (!(hl >= u.horaDesde && hl < u.horaHasta)) razon = 'noche';
+      else if (esNum(h.lluviaProb) && h.lluviaProb >= u.lluviaMax) razon = 'lluvia';
       else if (esNum(h.viento) && h.viento >= u.vientoMax) razon = 'viento';
       else if (ah === null) razon = 'sin datos';
       return {
@@ -209,6 +219,7 @@ NH.ventilacion = (function () {
     var mes = e.mes;
     var frio = enLista(u.mesesFrios, mes);
     var calor = enLista(u.mesesCalor, mes);
+    var ningunaApta = 'Ninguna hora de día (de ' + u.horaDesde + ' a ' + u.horaHasta + ' h) de las próximas 24 h es buena para ventilar: hay lluvia o viento.';
 
     // Ventanas de 1 y 2 horas consecutivas aptas
     var ventanas = [];
@@ -222,6 +233,8 @@ NH.ventilacion = (function () {
 
     var elegida = null;
     var motivo = '';
+    var tSupuesta = calor ? u.tDentroCalor : u.tDentro;
+    var tDentro = interior ? interior.temp : tSupuesta;
 
     // clave de desempate por temperatura: mayor es mejor
     function claveTemp(w) {
@@ -251,17 +264,26 @@ NH.ventilacion = (function () {
       if (cands.length) {
         elegida = mejor(cands, function (w) { return media(w, delta); });
       } else if (aptas.length === 0) {
-        notas.push('Ninguna hora de las próximas 24 h es apta para ventilar (lluvia o viento).');
+        notas.push(ningunaApta);
       } else {
         notas.push('Fuera hay tanta humedad como dentro: ventilar no secaría la casa.');
       }
     } else {
-      notas.push('Sin medición de dentro: se elige la hora con el aire de fuera más seco.');
+      notas.push('Sin medición de dentro: se elige la hora de día con el aire de fuera más seco y se supone que dentro hay unos ' + tSupuesta + '°.');
       if (aptas.length === 0) {
-        notas.push('Ninguna hora de las próximas 24 h es apta para ventilar (lluvia o viento).');
+        notas.push(ningunaApta);
       } else {
         var unicas = ventanas.filter(function (w) { return w.length === 1; });
-        var base = mejor(unicas, function (w) { return -w[0].ah; });
+        var base;
+        if (frio !== calor) {
+          // En invierno (o en verano) la humedad de fuera cambia poco a lo largo del día:
+          // entre las horas casi igual de secas, la más templada (o la más fresca).
+          var minAh = Math.min.apply(null, unicas.map(function (w) { return w[0].ah; }));
+          var casi = unicas.filter(function (w) { return w[0].ah - minAh <= u.toleranciaAh; });
+          base = mejor(casi, function () { return 0; });
+        } else {
+          base = mejor(unicas, function (w) { return -w[0].ah; });
+        }
         elegida = base;
         // amplía a 2 h si la hora contigua apta es casi igual de seca (≤ 0,5 g/m³ más)
         var dobles = ventanas.filter(function (w) {
@@ -280,10 +302,13 @@ NH.ventilacion = (function () {
       var dAh = interior ? media(elegida, delta) : null;
       var eficacia = null;
       if (interior) eficacia = dAh >= u.deltaFuerte ? 'muy eficaz' : 'recomendada';
+      var hrDentro = hrDeAh(ahOut, tDentro);
+      hrDentro = hrDentro === null ? null : r0(hrDentro);
       motivo = interior
         ? 'Fuera hay ' + coma(dAh) + ' g/m³ menos de agua que dentro'
-        : 'El aire de fuera es el más seco del día';
-      var dur = interior ? duracion(media(elegida, function (p) { return Math.abs(interior.temp - p.h.temp); })) : null;
+        : 'Es la hora de día en que el aire de fuera trae menos agua' +
+          (hrDentro === null ? '' : ': al entrar y calentarse a unos ' + tDentro + '° se queda en un ' + hrDentro + ' % de humedad');
+      var dur = duracion(media(elegida, function (p) { return Math.abs(tDentro - p.h.temp); }));
       var ult = elegida[elegida.length - 1].h.hora;
       var sinDato = elegida.some(function (p) { return p.sinDato; });
       if (sinDato) notas.push('Falta la probabilidad de lluvia o el viento en alguna hora de la ventana.');
@@ -296,7 +321,9 @@ NH.ventilacion = (function () {
         ahOut: r1(ahOut),
         tOut: r1(tOut),
         hrOut: r0(hrOut),
-        hrAlCalentar: interior ? hrDeAh(ahOut, interior.temp) === null ? null : r0(hrDeAh(ahOut, interior.temp)) : null,
+        hrAlCalentar: hrDentro,
+        tDentro: tDentro,
+        tDentroSupuesta: !interior,
         duracion: dur,
         motivo: motivo
       };

@@ -5,6 +5,11 @@
 .paquete > .fila--boton, .bebe-item > .fila--boton { flex: 1; width: auto; min-width: 0; }
 .paquete > .fila, .bebe-item > .fila { flex: 1; min-width: 0; }
 .paquete > .btn, .bebe-item > .btn { flex-shrink: 0; min-height: 44px; }
+.bebe-fuente { overflow-wrap: anywhere; }
+/* Si las acciones no dejan sitio al título (móvil), bajan a su propia línea, a la derecha, en vez de partir palabras. */
+.paquete { flex-wrap: wrap; }
+.paquete > .fila--boton { flex: 1 1 16rem; }
+.paquete > .btn:last-child { margin-left: auto; }
 
 /* Paquetes: selector de mes y lista de lo comprado. */
 .paq-mes { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }

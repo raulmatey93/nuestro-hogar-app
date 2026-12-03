@@ -82,7 +82,8 @@ function Recomendacion({ r, hoyIso, ahora }) {
     </div>
     ${v ? html`
       <p class="ventila__hora num">${hoyOManana}, de ${Number(v.desde.slice(0, 2))} a ${Number(v.hasta.slice(0, 2))} h</p>
-      <p class="texto-2">${v.motivo}${v.duracion ? `. Basta con ${v.duracion.texto}.` : '.'}</p>
+      ${v.duracion && html`<p class="ventila__tiempo">Abre las ventanas ${v.duracion.texto}</p>`}
+      <p class="texto-2">${v.motivo}.</p>
     ` : html`
       <p class="ventila__hora">Ahora no conviene ventilar</p>
       <p class="texto-2">${r.nota || 'No hay horas sin lluvia ni viento fuerte en las próximas 24 h.'}</p>
@@ -93,7 +94,7 @@ function Recomendacion({ r, hoyIso, ahora }) {
       <div class="comparativa__fila"><dt>Dentro</dt>
         <dd class=${dentro ? 'num' : 'tenue'}>${dentro ? [`${dec(dentro.temp)}°`, `${Math.round(dentro.hr)} %`, `${dec(dentro.ah)} g/m³`].join(', ') : 'sin medir'}</dd></div>
       ${dentro && html`<div class="comparativa__fila"><dt>Punto de rocío de dentro</dt><dd class="num">${dec(dentro.rocio)}°</dd></div>`}
-      ${v && num(v.hrAlCalentar) !== null && html`<div class="comparativa__fila"><dt>Ese aire, ya a la temperatura de dentro</dt>
+      ${v && !v.tDentroSupuesta && num(v.hrAlCalentar) !== null && html`<div class="comparativa__fila"><dt>Ese aire, ya a la temperatura de dentro</dt>
         <dd class="num">${Math.round(v.hrAlCalentar)} % de humedad</dd></div>`}
       ${v && num(v.deltaAh) !== null && html`<div class="comparativa__fila"><dt>Agua que sale de casa</dt><dd class="num">${dec(v.deltaAh)} g/m³ menos</dd></div>`}
     </dl>
@@ -102,7 +103,7 @@ function Recomendacion({ r, hoyIso, ahora }) {
     ${!r.deshumidificador && dentro && html`<p class="nota"><${Icono} nombre="humedad" tam=${16} />Sin necesidad de deshumidificador por ahora. Lo cómodo es entre 40 y 60 %.</p>`}
     ${r.nota && v && html`<p class="tenue pequeno">${r.nota}</p>`}
     ${dentro && html`<p class="tenue pequeno">Dentro: medido ${relativo(dentro.fecha, ahora)}${dentro.confianza === 'medido' ? '' : ', puede haber cambiado'}.</p>`}
-    <p class="tenue pequeno">Los umbrales son orientativos: se ventila si fuera hay al menos ${ventilacion().UMBRALES.deltaMin} g/m³ menos de agua que dentro, con lluvia por debajo del ${ventilacion().UMBRALES.lluviaMax} % y viento por debajo de ${ventilacion().UMBRALES.vientoMax} km/h. El deshumidificador se sugiere desde el ${ventilacion().UMBRALES.hrConviene} % de humedad dentro.</p>
+    <p class="tenue pequeno">Los umbrales son orientativos: solo se proponen horas de ${ventilacion().UMBRALES.horaDesde} a ${ventilacion().UMBRALES.horaHasta} h; se ventila si fuera hay al menos ${ventilacion().UMBRALES.deltaMin} g/m³ menos de agua que dentro, con lluvia por debajo del ${ventilacion().UMBRALES.lluviaMax} % y viento por debajo de ${ventilacion().UMBRALES.vientoMax} km/h. El deshumidificador se sugiere desde el ${ventilacion().UMBRALES.hrConviene} % de humedad dentro.</p>
   </section>`;
 }
 

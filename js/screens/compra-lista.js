@@ -124,7 +124,7 @@ export function Lista({ buscar }) {
   const anadir = (producto) => {
     anadirALista(lista, producto, { insertar, cambiar });
     // «Ya está en camino»: avisa si un pedido abierto lo trae, para no comprarlo dos veces.
-    const pedido = NH.pedidos && NH.pedidos.enCamino ? NH.pedidos.enCamino(pedidos, producto.nombre)[0] : null;
+    const pedido = NH.pedidos && NH.pedidos.enCamino ? NH.pedidos.enCamino(pedidos, producto.nombre, hoy)[0] : null;
     setEnCamino(pedido ? { nombre: producto.nombre, tienda: pedido.tienda || 'un pedido' } : null);
     setQ('');
     enfocarBuscador();

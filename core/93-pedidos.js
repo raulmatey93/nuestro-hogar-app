@@ -10,6 +10,16 @@ NH.pedidos = (function () {
   function estado(p) { return NH.util.normalizeText(p && p.estado); }
   function abierto(p) { return !!p && !p.borrado && !CERRADOS[estado(p)]; }
 
+  // La tienda no siempre avisa de la entrega: un pedido abierto cuya llegada estimada pasó hace más de
+  // DIAS_ATRASO días casi seguro que ya llegó, y deja de contar como «en camino» (sin tocar el dato).
+  var DIAS_ATRASO = 3;
+  function atrasado(p, hoy) {
+    var f = String((p && p.llegadaEstimada) || '').slice(0, 10);
+    return abierto(p) && !!hoy && /^\d{4}-\d{2}-\d{2}$/.test(f) && NH.util.daysBetween(f, hoy) > DIAS_ATRASO;
+  }
+  /** Abierto y no atrasado: lo que de verdad está por llegar. Sin `hoy`, igual que abierto. */
+  function porLlegar(p, hoy) { return abierto(p) && !atrasado(p, hoy); }
+
   /** Artículos del pedido: [{ nombre, cantidad, imagen }]. Acepta JSON como objeto o como texto. */
   function articulos(p) {
     var a = p && p.articulos;
@@ -35,11 +45,11 @@ NH.pedidos = (function () {
     return contiene(a, b) || contiene(b, a);
   }
 
-  /** «Ya está en camino»: pedidos abiertos con un artículo que coincide con el producto. [{ id, tienda, estado, llegadaEstimada, articulo, cantidad }] */
-  function enCamino(pedidos, nombreProducto) {
+  /** «Ya está en camino»: pedidos por llegar con un artículo que coincide con el producto. [{ id, tienda, estado, llegadaEstimada, articulo, cantidad }] */
+  function enCamino(pedidos, nombreProducto, hoy) {
     var out = [];
     (pedidos || []).forEach(function (p) {
-      if (!abierto(p)) return;
+      if (!porLlegar(p, hoy)) return;
       var hallado = articulos(p).filter(function (x) { return coincide(nombreProducto, x.nombre); })[0];
       if (!hallado) return;
       out.push({ id: p.id, tienda: p.tienda || '', estado: p.estado || '', llegadaEstimada: p.llegadaEstimada || null,
@@ -49,12 +59,13 @@ NH.pedidos = (function () {
     return out;
   }
 
-  /** Reparto para la pantalla: { enCamino, entregados, devoluciones } (devoluciones: entregados o abiertos con plazo vigente, sin devolver). */
+  /** Reparto para la pantalla: { enCamino, entregados, devoluciones }. Los atrasados cuentan como entregados.
+   *  Devoluciones: entregados o abiertos con plazo vigente, sin devolver. */
   function clasificar(pedidos, hoy) {
     var vivos = (pedidos || []).filter(function (p) { return p && !p.borrado; });
     var porLlegada = function (a, b) { return String(a.llegadaEstimada || '9999').localeCompare(String(b.llegadaEstimada || '9999')); };
-    var enC = vivos.filter(abierto).sort(porLlegada);
-    var ent = vivos.filter(function (p) { return estado(p) === 'entregado'; })
+    var enC = vivos.filter(function (p) { return porLlegar(p, hoy); }).sort(porLlegada);
+    var ent = vivos.filter(function (p) { return estado(p) === 'entregado' || atrasado(p, hoy); })
       .sort(function (a, b) { return String(b.llegadaEstimada || b.fechaPedido || '').localeCompare(String(a.llegadaEstimada || a.fechaPedido || '')); });
     var dev = vivos.filter(function (p) {
       var e = estado(p);
@@ -135,7 +146,7 @@ NH.pedidos = (function () {
   }
 
   return {
-    ESTADOS: ESTADOS, abierto: abierto, articulos: articulos, enCamino: enCamino, clasificar: clasificar, llegadas: llegadas, avisos: avisos,
+    ESTADOS: ESTADOS, DIAS_ATRASO: DIAS_ATRASO, abierto: abierto, atrasado: atrasado, porLlegar: porLlegar, articulos: articulos, enCamino: enCamino, clasificar: clasificar, llegadas: llegadas, avisos: avisos,
     diaPedido: diaPedido, gastoMes: gastoMes
   };
 })();

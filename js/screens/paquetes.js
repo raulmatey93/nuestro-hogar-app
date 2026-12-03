@@ -28,10 +28,11 @@ function Fila({ p, hoyIso, onAbrir, accion, conFecha }) {
   const llega = p.llegadaEstimada ? `${diasTexto(globalThis.NH.util.daysBetween(hoyIso, p.llegadaEstimada))}` : '';
   const dia = conFecha ? globalThis.NH.pedidos.diaPedido(p) : '';
   const enlace = enlaceDe(p);
+  const atrasado = globalThis.NH.pedidos.atrasado(p, hoyIso);
   const partes = [
     dia ? fechaCorta(dia, hoyIso) : null,
-    etiquetaEstado(p.estado),
-    p.llegadaEstimada && !['entregado', 'devuelto', 'cancelado'].includes(String(p.estado).toLowerCase()) ? `llega ${llega}, ${fechaCorta(p.llegadaEstimada, hoyIso)}` : null,
+    atrasado ? `debió de llegar el ${fechaCorta(p.llegadaEstimada, hoyIso)}` : etiquetaEstado(p.estado),
+    !atrasado && p.llegadaEstimada && !['entregado', 'devuelto', 'cancelado'].includes(String(p.estado).toLowerCase()) ? `llega ${llega}, ${fechaCorta(p.llegadaEstimada, hoyIso)}` : null,
     p.transportista || null,
     p.regalo ? `regalo${p.paraQuien ? ` para ${p.paraQuien}` : ''}` : null,
   ].filter(Boolean);

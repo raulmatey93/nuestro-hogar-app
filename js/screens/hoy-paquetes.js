@@ -13,7 +13,7 @@ export function TarjetaPaquetes({ hoyIso }) {
   const pedidos = useTabla('Pedidos');
   const datos = useMemo(() => {
     const NH = globalThis.NH;
-    return { abiertos: pedidos.filter(NH.pedidos.abierto), llegan: NH.pedidos.llegadas(pedidos, hoyIso) };
+    return { abiertos: pedidos.filter((p) => NH.pedidos.porLlegar(p, hoyIso)), llegan: NH.pedidos.llegadas(pedidos, hoyIso) };
   }, [pedidos, hoyIso]);
   if (datos.abiertos.length === 0) return null;
   const { hoy, manana } = datos.llegan;
