@@ -1,0 +1,36 @@
+/* Hallmark · shape: app screen · genre: editorial · theme: Garden (deal 1/3, seed nuestro-hogar-app-familiar-e3b6·2982473e·2026-12-03·r0) · Bebé, paquetes y documentos (F7b): mismos tokens y piezas que app.css, solo lo propio */
+
+/* Filas con un botón principal y acciones al lado (paquetes, documentos, lista de salida). */
+.paquete, .bebe-item { display: flex; align-items: center; gap: var(--space-2xs); }
+.paquete > .fila--boton, .bebe-item > .fila--boton { flex: 1; width: auto; min-width: 0; }
+.paquete > .fila, .bebe-item > .fila { flex: 1; min-width: 0; }
+.paquete > .btn, .bebe-item > .btn { flex-shrink: 0; min-height: 44px; }
+
+.bebe-hecho .fila__titulo { color: var(--color-muted); text-decoration: line-through; }
+.bebe-peligro { color: var(--color-error); align-self: flex-start; }
+.bebe-fuente { margin: 0; max-width: 60ch; }
+.bebe-fuente a { color: var(--color-ink); }
+
+/* Alta rápida de la lista de salida: campo y botón en una línea. */
+.bebe-anadir { display: flex; align-items: flex-start; gap: var(--space-sm); }
+.bebe-anadir .campo { flex: 1; }
+.bebe-anadir .btn { margin-top: calc(1lh + var(--space-2xs)); min-height: 44px; }
+
+/* Subida de archivos (ui/archivo.js). */
+.subida { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
+.subida__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
+.subida__actual { display: flex; align-items: center; gap: var(--space-xs); margin: 0; }
+.subida__actual a { color: var(--color-ink); overflow-wrap: anywhere; }
+.subida__enlace { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2xs); }
+.subida__enlace .campo { align-self: stretch; }
+.subida[aria-busy="true"] .subida__acciones { opacity: 0.7; }
+
+/* Tarjetas de Hoy: paquetes y bebé. */
+.hoy-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2xs); }
+.hoy-lista li { display: flex; flex-direction: column; }
+
+/* Estados de foco y pulsación de las filas con botón. */
+.paquete > .fila--boton:focus-visible, .bebe-item > .fila--boton:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.paquete > .fila--boton:active, .bebe-item > .fila--boton:active { background: var(--tint-moss); }
+.bebe-peligro:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.bebe-peligro:active { background: var(--color-paper-3); }

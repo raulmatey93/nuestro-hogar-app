@@ -1,0 +1,77 @@
+/* Hallmark · shape: app screen · genre: editorial · theme: Garden (deal 1/3, seed nuestro-hogar-app-familiar-e3b6·2982473e·2026-12-03·r0) · Tareas y Casa (F4): mismos tokens y piezas que app.css, solo lo propio */
+
+.tareas, .casa-seccion { display: flex; flex-direction: column; gap: var(--space-lg); }
+.tareas-barra, .casa-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+.tareas h2, .casa-seccion h2 { text-wrap: balance; font-size: var(--text-lg); font-weight: 600; color: var(--color-ink); }
+.tareas-peligro, .casa-peligro { color: var(--color-error); }
+
+/* Fila de tarea: círculo de un toque, cuerpo que abre la hoja y, debajo, checklist y «saltar» */
+.tarea-fila { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; column-gap: var(--space-2xs); }
+.tarea-fila__hecho {
+  display: grid; place-items: center; width: 48px; min-height: 48px; padding: 0; border: 0; background: none;
+  color: var(--color-accent); cursor: pointer; border-radius: var(--radius-pill);
+  transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+}
+.tarea-fila__hecho:hover { background: var(--tint-moss); }
+.tarea-fila__hecho:active { transform: scale(0.92); }
+.tarea-fila__hecho:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.tarea-fila__hueco { width: 48px; }
+.tarea-fila__cuerpo {
+  display: flex; align-items: center; gap: var(--space-sm); min-height: 56px; min-width: 0;
+  padding-block: var(--space-xs); padding-inline: var(--space-2xs);
+  border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-card);
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+.tarea-fila__cuerpo:hover { background: var(--color-paper-2); }
+.tarea-fila__cuerpo:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.tarea-fila__cuerpo--texto { cursor: default; }
+.tarea-fila__cuerpo--texto:hover { background: none; }
+.tarea-fila__meta, .casa-meta { display: flex; flex-wrap: wrap; column-gap: var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
+.tarea-fila__vencida { color: var(--color-ink); font-weight: 600; }
+.tarea-fila__extra { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs); padding-bottom: var(--space-xs); padding-inline: var(--space-2xs); }
+
+.tarea-checklist { flex: 1 1 14rem; font-size: var(--text-sm); }
+.tarea-checklist summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--color-ink-2); }
+.tarea-checklist summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.tarea-checklist ul { list-style: none; margin: 0; padding: 0; }
+.tarea-checklist__item { display: flex; align-items: center; gap: var(--space-sm); min-height: 44px; cursor: pointer; color: var(--color-ink); font-size: var(--text-md); }
+.tarea-checklist__item input { width: 20px; height: 20px; accent-color: var(--color-accent); flex: none; }
+
+.tareas-sugeridas { display: flex; flex-direction: column; gap: var(--space-sm); }
+.tareas-sugeridas summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--color-ink-2); }
+.tareas-sugeridas[open] > summary { margin-bottom: var(--space-sm); }
+
+/* Hoja de alta y edición */
+.tareas-hoja, .casa-hoja { display: flex; flex-direction: column; gap: var(--space-sm); }
+.casa-hoja__par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); align-items: start; }
+.tareas-repetir { display: flex; flex-direction: column; gap: var(--space-sm); }
+.tareas-repetir__cuerpo { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-sm); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.tareas-repetir__cada { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: var(--space-sm); align-items: start; }
+.tareas-hoja .chips .chip, .casa-hoja .chips .chip { min-height: 44px; }
+
+/* Casa */
+.casa-fila { display: flex; align-items: center; gap: var(--space-2xs); min-height: 56px; }
+.casa-fila__cuerpo {
+  flex: 1; min-width: 0; display: flex; align-items: center; min-height: 56px; padding-block: var(--space-xs); padding-inline: var(--space-2xs);
+  border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-card);
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+.casa-fila__cuerpo:hover { background: var(--color-paper-2); }
+.casa-fila__cuerpo:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.casa-fila > .btn { flex: none; }
+.casa-ficha { display: flex; flex-direction: column; gap: var(--space-md); }
+.casa-ficha h3 { font-size: var(--text-md); font-weight: 600; }
+.casa-garantia { margin: 0; font-weight: 600; color: var(--color-ink-2); }
+.casa-garantia--vigente { color: var(--color-ink); }
+.casa-garantia-caja { display: flex; flex-direction: column; gap: var(--space-3xs); padding: var(--space-sm); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.casa-garantia-caja--vigente { background: var(--tint-moss); }
+.casa-garantia-caja__titulo { margin: 0; font-weight: 600; }
+.casa-enlaces { display: flex; flex-wrap: wrap; gap: var(--space-md); margin: 0; }
+.casa-enlace { display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: 44px; color: var(--color-ink); text-underline-offset: 0.2em; }
+.casa-enlace:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.casa-plantillas { display: flex; flex-direction: column; gap: var(--space-xs); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tarea-fila__hecho, .tarea-fila__cuerpo, .casa-fila__cuerpo { transition: none; }
+  .tarea-fila__hecho:active { transform: none; }
+}

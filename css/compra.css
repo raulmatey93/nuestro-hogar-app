@@ -70,3 +70,6 @@
 /* La cruz nativa del buscador sale en azul del navegador: fuera */
 .campo__control[type="search"]::-webkit-search-cancel-button,
 .campo__control[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+
+/* Tickets de Mercadona: total al pie de la hoja del ticket */
+.ticket__total { display: flex; justify-content: space-between; gap: var(--space-md); padding-top: var(--space-xs); font-weight: 500; color: var(--color-ink); }

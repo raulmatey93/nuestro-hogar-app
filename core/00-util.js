@@ -58,8 +58,19 @@ NH.util = (function () {
       .toLowerCase().replace(/\s+/g, ' ').trim();
   }
 
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
+    'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+  /** 'YYYY-MM-DD' → «28 de noviembre» (para textos de avisos). Devuelve el texto tal cual si no es una fecha. */
+  function fechaTexto(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    if (!m) return String(iso || '');
+    return Number(m[3]) + ' de ' + MESES[Number(m[2]) - 1];
+  }
+
   return {
     AppError: AppError,
+    fechaTexto: fechaTexto,
     assert: assert,
     median: median,
     addDays: addDays,

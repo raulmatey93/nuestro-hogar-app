@@ -1,0 +1,18 @@
+/* Hallmark · shape: app screen · genre: editorial · theme: Garden (deal 1/3, seed nuestro-hogar-app-familiar-e3b6·2982473e·2026-12-03·r0) · Correo, resumen y copias (F8): mismos tokens y piezas que app.css, solo lo propio */
+
+.correo__estado { display: flex; flex-direction: column; gap: var(--space-xs); margin-block-start: var(--space-md); }
+.correo__sub { margin: var(--space-sm) 0 0; font-family: var(--font-body); font-size: var(--text-md); font-weight: 600; color: var(--color-ink); }
+.correo__resultado { margin: var(--space-xs) 0 0; font-size: var(--text-sm); color: var(--color-ink-2); }
+.correo__acciones { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2xs); }
+.correo__enlace {
+  display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: 44px;
+  font-size: var(--text-sm); color: var(--color-accent); text-decoration: underline; text-underline-offset: 3px;
+}
+.correo__enlace:hover { color: var(--color-ink); }
+.correo__enlace:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-card); }
+.correo__estado .fila { align-items: flex-start; }
+.correo__estado .fila__titulo, .correo__estado .fila__meta { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .correo__estado .fila { flex-wrap: wrap; }
+  .correo__acciones { justify-content: flex-start; }
+}

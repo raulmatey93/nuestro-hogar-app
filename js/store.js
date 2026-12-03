@@ -56,7 +56,48 @@ export async function detener() {
   await parada.detener();
 }
 
+// Guardia de datos sensibles (§2): si un texto parece un número de tarjeta completo o un IBAN, no se guarda.
+// La detección es NH.sensibles.detectar (core); sin ella no se bloquea nada.
+let guardia = null;
+const oyentesGuardia = new Set();
+
+function textoSensible(v, prof = 0) {
+  const detectar = globalThis.NH && globalThis.NH.sensibles && globalThis.NH.sensibles.detectar;
+  if (!detectar || prof > 4 || v === null || v === undefined) return null;
+  if (typeof v === 'string') return detectar(v);
+  if (typeof v === 'object') {
+    for (const x of Object.values(v)) {
+      const t = textoSensible(x, prof + 1);
+      if (t) return t;
+    }
+  }
+  return null;
+}
+
+function bloqueado(campos) {
+  const tipo = textoSensible(campos);
+  if (!tipo) return false;
+  guardia = { tipo };
+  oyentesGuardia.forEach((f) => f());
+  return true;
+}
+
+/** {tipo: 'tarjeta'|'iban'} si se acaba de bloquear un guardado; null si no. */
+export function useGuardia() {
+  const [, forzar] = useState(0);
+  useEffect(() => {
+    const f = () => forzar((n) => n + 1);
+    oyentesGuardia.add(f);
+    return () => oyentesGuardia.delete(f);
+  }, []);
+  return guardia;
+}
+
+export function descartarGuardia() { guardia = null; oyentesGuardia.forEach((f) => f()); }
+
+/** Devuelve el id nuevo, o null si la guardia de datos sensibles lo ha bloqueado. */
 export function insertar(tabla, campos) {
+  if (bloqueado(campos)) return null;
   const id = globalThis.crypto.randomUUID();
   sinc.mutar(tabla, id, campos, 'upsert', actor);
   sincronizar();
@@ -64,6 +105,7 @@ export function insertar(tabla, campos) {
 }
 
 export function cambiar(tabla, id, campos) {
+  if (bloqueado(campos)) return false;
   sinc.mutar(tabla, id, campos, 'upsert', actor);
   sincronizar();
 }

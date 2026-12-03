@@ -8,6 +8,8 @@ import { llamar } from '../api.js';
 import * as db from '../db.js';
 import { useTabla, useEstadoSync, cambiar, actorActual, detener } from '../store.js';
 import { relativo } from '../lib/dates.js';
+import { AjustesCorreo } from './ajustes-correo.js';
+import { olvidarAgenda } from './agenda-datos.js';
 import {
   mensajeError, mensajeGeolocalizacion, redondearUbicacion, ordenarDispositivos, aplicarModo, esModo,
 } from '../lib/acceso.js';
@@ -19,7 +21,8 @@ import {
 async function cerrarSesion() {
   await detener();
   try { await llamar('auth.logout'); } catch { /* sin red: se cierra igualmente en este dispositivo */ }
-  await Promise.all(['token', 'actor', 'estado', 'clima'].map((k) => db.borrar(k).catch(() => {})));
+  await Promise.all(['token', 'actor', 'estado', 'clima', 'trayecto'].map((k) => db.borrar(k).catch(() => {})));
+  await olvidarAgenda();
   location.reload();
 }
 
@@ -138,7 +141,7 @@ function Ubicacion() {
       setBuscando(false);
       const r = redondearUbicacion(pos.coords.latitude, pos.coords.longitude);
       if (!r) { setAviso({ texto: mensajeGeolocalizacion(2), error: true }); return; }
-      setBorrador({ ...r, nombre: (actual && actual.nombre) || '' });
+      setBorrador({ ...r, nombre: (actual && actual.nombre) || '', exacta: { lat: pos.coords.latitude, lon: pos.coords.longitude } });
     }, (err) => {
       setBuscando(false);
       setAviso({ texto: mensajeGeolocalizacion(err && err.code), error: true });
@@ -151,12 +154,20 @@ function Ubicacion() {
     const nombre = borrador.nombre.trim();
     if (!nombre) { setErrorNombre('Ponle un nombre al lugar, por ejemplo el de tu ciudad.'); return; }
     cambiar('Ajustes', 'ubicacion', { valor: { lat: borrador.lat, lon: borrador.lon, nombre } });
+    const exacta = borrador.exacta;
     cerrar();
     setAviso({ texto: 'Ubicación guardada.', error: false });
+    // La posición exacta solo la guarda el servidor, para calcular el trayecto a casa; no viaja a los móviles.
+    if (exacta) {
+      llamar('casa.fijar', exacta).catch(() => setAviso({
+        texto: 'Ubicación guardada para el tiempo. La posición exacta para «Volver a casa» no se ha podido guardar: vuelve a usar la ubicación del móvil con conexión.',
+        error: true,
+      }));
+    }
   };
   const puedeRenombrar = actual && Number.isFinite(actual.lat) && Number.isFinite(actual.lon);
 
-  return html`<${Seccion} titulo="Ubicación de casa" ayuda="Sirve para el tiempo de Hoy. Se guarda redondeada, a un kilómetro de tu casa más o menos.">
+  return html`<${Seccion} titulo="Ubicación de casa" ayuda="Para el tiempo se guarda redondeada, a un kilómetro más o menos. Para «Volver a casa», el servidor guarda además la posición exacta, sin enviarla a los móviles. Usa la ubicación estando en casa.">
     <p class="ajustes__valor">${(actual && actual.nombre) || nombreClima || 'Sin configurar'}</p>
     <div class="ajustes__acciones">
       <${Boton} icono="movil" onClick=${usarMovil} ocupado=${buscando} disabled=${buscando}>Usar la ubicación de este móvil<//>
@@ -214,6 +225,7 @@ export function Ajustes() {
       <${Persona} personas=${personas} />
       <${Dispositivos} personas=${personas} alCerrarSesion=${cerrarSesion} />
       <${Ubicacion} />
+      <${AjustesCorreo} />
       <${Apariencia} />
       <${Sesion} pendientes=${pendientes} alCerrarSesion=${cerrarSesion} />
     </div>`;

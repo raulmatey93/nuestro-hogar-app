@@ -1,0 +1,5 @@
+/* Hallmark · shape: app screen · genre: editorial · theme: Garden (deal 1/3, seed nuestro-hogar-app-familiar-e3b6·2982473e·2026-12-03·r0) · Más: mismos tokens y piezas que app.css, solo lo propio */
+
+.mas__icono { display: grid; place-items: center; inline-size: var(--space-xl); block-size: var(--space-xl); border-radius: var(--radius-card); background: var(--color-paper-2); color: var(--color-ink); flex: none; }
+.mas .fila > .icono:last-child { color: var(--color-muted); flex: none; }
+.mas .fila { color: inherit; text-decoration: none; }

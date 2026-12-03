@@ -4,7 +4,7 @@ import { useRuta, navegar } from './router.js';
 import { Shell } from './ui/shell.js';
 import { Boton } from './ui/controls.js';
 import { Vacio } from './ui/states.js';
-import { iniciar, useEstadoSync, descartarRechazos } from './store.js';
+import { iniciar, useEstadoSync, descartarRechazos, useGuardia, descartarGuardia } from './store.js';
 import * as db from './db.js';
 import { config } from './config.js';
 import { aplicarModo, textoRechazos } from './lib/acceso.js';
@@ -12,17 +12,41 @@ import { Acceso } from './screens/acceso.js';
 import { Hoy } from './screens/hoy.js';
 import { Compra } from './screens/compra.js';
 import { Ajustes } from './screens/ajustes.js';
+import { Agenda } from './screens/agenda.js';
+import { Dinero } from './screens/dinero.js';
+import { Mas, SECCIONES_MAS } from './screens/mas.js';
+import { Casa } from './screens/casa.js';
+import { Piscina } from './screens/piscina.js';
+import { Bebe } from './screens/bebe.js';
+import { Paquetes } from './screens/paquetes.js';
+import { Documentos } from './screens/documentos.js';
 
+// Las pantallas de Más (casa, piscina…) marcan «Más» como activo en la barra.
+const RUTAS_MAS = SECCIONES_MAS.map((s) => s.ruta);
 const DESTINOS = [
   { ruta: '/hoy', etiqueta: 'Hoy', icono: 'casa' },
   { ruta: '/compra', etiqueta: 'Compra', icono: 'carrito' },
-  { ruta: '/ajustes', etiqueta: 'Ajustes', icono: 'ajustes' },
+  { ruta: '/agenda', etiqueta: 'Agenda', icono: 'calendario' },
+  { ruta: '/dinero', etiqueta: 'Dinero', icono: 'cartera' },
+  { ruta: '/mas', etiqueta: 'Más', icono: 'mas', tambien: RUTAS_MAS },
 ];
 
 // Pantallas por primer segmento de la ruta.
-const PANTALLAS = { hoy: Hoy, compra: Compra, ajustes: Ajustes };
+const PANTALLAS = {
+  hoy: Hoy, compra: Compra, agenda: Agenda, dinero: Dinero, mas: Mas,
+  casa: Casa, piscina: Piscina, bebe: Bebe, paquetes: Paquetes, documentos: Documentos, ajustes: Ajustes,
+};
 
-const ACCION_COMPRA = { id: 'compra', etiqueta: 'A la compra', icono: 'carrito', hacer: () => navegar('/compra?buscar=1') };
+// Panel del «+»: cada alta habitual a dos toques. Cada pantalla abre su hoja con ?nuevo=…
+const ACCIONES = [
+  { id: 'compra', etiqueta: 'A la compra', icono: 'carrito', hacer: () => navegar('/compra?buscar=1') },
+  { id: 'tarea', etiqueta: 'Tarea', icono: 'tarea', hacer: () => navegar('/agenda/tareas?nuevo=1') },
+  { id: 'gasto', etiqueta: 'Gasto', icono: 'monedas', hacer: () => navegar('/dinero?nuevo=gasto') },
+  { id: 'evento', etiqueta: 'Evento', icono: 'calendario', hacer: () => navegar('/agenda?nuevo=1') },
+  { id: 'piscina', etiqueta: 'Lectura de piscina', icono: 'piscina', hacer: () => navegar('/piscina?nuevo=1') },
+  { id: 'humedad', etiqueta: 'Medición de humedad', icono: 'humedad', hacer: () => navegar('/casa?nuevo=1') },
+  { id: 'pedido', etiqueta: 'Pedido', icono: 'paquete', hacer: () => navegar('/paquetes?nuevo=1') },
+];
 
 /** Registra el service worker (solo con config.swActivo) y avisa cuando hay una versión nueva esperando. */
 function registrarSw(alHaberNueva) {
@@ -53,6 +77,7 @@ function NoEncontrada() {
 function App({ inicial }) {
   const r = useRuta();
   const sync = useEstadoSync();
+  const guardia = useGuardia();
   const [acceso, setAcceso] = useState(inicial);
   const [nueva, setNueva] = useState(null);
   const activa = useRef(inicial.activa);
@@ -68,9 +93,10 @@ function App({ inicial }) {
   if (!acceso.activa) return html`<${Acceso} caducada=${acceso.caducada} alEntrar=${() => setAcceso({ activa: true, caducada: false })} />`;
 
   const Pantalla = PANTALLAS[r.partes[0]] || (r.partes[0] === 'acceso' ? null : NoEncontrada);
-  // La compra tiene su propio buscador: ahí sobra el «+».
-  const acciones = r.partes[0] === 'compra' ? [] : [ACCION_COMPRA];
-  const aviso = sync.rechazos.length > 0
+  const acciones = ACCIONES;
+  const aviso = guardia
+    ? { texto: `No se ha guardado: parece ${guardia.tipo === 'iban' ? 'un IBAN' : 'un número de tarjeta'}. La app no guarda esos datos.`, accion: 'Entendido', onAccion: descartarGuardia }
+    : sync.rechazos.length > 0
     ? { texto: textoRechazos(sync.rechazos), accion: 'Entendido', onAccion: descartarRechazos }
     : nueva ? { texto: 'Nueva versión disponible', accion: 'Actualizar', onAccion: () => nueva.postMessage('SKIP_WAITING') } : null;
 

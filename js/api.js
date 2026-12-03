@@ -13,11 +13,14 @@ export class ErrorApi extends Error {
 // Una conexión colgada (ascensor, wifi de portal) no puede dejar esperando para siempre, por ejemplo al cerrar sesión.
 export const TIEMPO_MAX_MS = 8000;
 
-/** POST {action, token, payload}. Devuelve `data` o lanza ErrorApi (sin_conexion si pasan 8 s). */
-export async function llamar(accion, payload = {}) {
+/**
+ * POST {action, token, payload}. Devuelve `data` o lanza ErrorApi (sin_conexion si pasan 8 s).
+ * `opciones.tiempoMaxMs` alarga la espera en tareas largas pedidas a propósito (importar tickets).
+ */
+export async function llamar(accion, payload = {}, opciones = {}) {
   const token = (await leer('token').catch(() => null)) || null;
   const control = new AbortController();
-  const reloj = setTimeout(() => control.abort(), TIEMPO_MAX_MS);
+  const reloj = setTimeout(() => control.abort(), opciones.tiempoMaxMs || TIEMPO_MAX_MS);
   try {
     return await pedir(accion, payload, token, control.signal);
   } finally {

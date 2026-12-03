@@ -4,8 +4,8 @@ import { Icono } from '../ui/icons.js';
 import { Hoja } from '../ui/sheet.js';
 import { Cargando, Vacio, ErrorEstado } from '../ui/states.js';
 import { useTabla, useEstadoSync, sincronizar, cambiar, eliminar } from '../store.js';
-import { numero } from '../lib/format.js';
-import { pasilloDe, categoriasDisponibles, parsearPrecio, estadoCarga } from '../lib/compra.js';
+import { numero, euros } from '../lib/format.js';
+import { pasilloDe, categoriasDisponibles, parsearPrecio, estadoCarga, precioUnidad } from '../lib/compra.js';
 
 const porNombre = (a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es');
 
@@ -93,8 +93,8 @@ export function Catalogo() {
             <${Icono} nombre="estrella" tam=${24} /></button>
           <button type="button" class="compra-fila__cuerpo" onClick=${() => abrir(p)}>
             <span class="fila__principal"><span class="fila__titulo">${p.nombre}</span>
-              <span class="compra-fila__meta"><span>${pasilloDe(p.categoria)}</span>${p.unidad && html`<span>${p.unidad}</span>`}${p.tienda && html`<span>${p.tienda}</span>`}</span></span>
-            ${typeof p.cantidadHabitual === 'number' && html`<span class="compra-fila__coste num">Habitual: ${p.unidad ? `${numero(p.cantidadHabitual)} ${p.unidad}` : numero(p.cantidadHabitual)}</span>`}
+              <span class="compra-fila__meta"><span>${pasilloDe(p.categoria)}</span>${p.tienda && html`<span>${p.tienda}</span>`}${typeof p.cantidadHabitual === 'number' && html`<span>Habitual: ${p.unidad ? `${numero(p.cantidadHabitual)} ${p.unidad}` : numero(p.cantidadHabitual)}</span>`}</span></span>
+            ${precioUnidad(p) !== null && html`<span class="compra-fila__coste num">${euros(precioUnidad(p))}${p.unidad === 'kg' ? ' el kilo' : ''}</span>`}
           </button></li>`)}
       </ul>`}
     </section>

@@ -5,6 +5,7 @@ import { useTabla, useEstadoSync, sincronizar } from '../store.js';
 import { fechaLarga } from '../lib/dates.js';
 import { euros, cantidad as fmtCantidad } from '../lib/format.js';
 import { agruparHistorial, capitaliza, estadoCarga, nombreCompra, cantidadVisible } from '../lib/compra.js';
+import { TicketsMercadona } from './compra-tickets.js';
 
 const DIAS_POR_PAGINA = 30;
 
@@ -20,11 +21,13 @@ export function Historial() {
     const carga = estadoCarga(sync, false);
     if (carga === 'cargando') return html`<${Cargando} filas=${4} etiqueta="Cargando el historial" />`;
     if (carga === 'error') return html`<${ErrorEstado} texto="No hay conexión con el servidor y aún no hay nada guardado aquí. Comprueba la conexión." reintentar=${sincronizar} />`;
-    return html`<${Vacio} titulo="Todavía no hay compras"
-      texto="Cada producto que marques como comprado quedará aquí, con su fecha." />`;
+    return html`<${TicketsMercadona} />
+      <${Vacio} titulo="Todavía no hay compras"
+      texto="Cada producto que marques como comprado, o que venga en un ticket, quedará aquí con su fecha." />`;
   }
 
-  return html`${grupos.slice(0, dias).map((g) => html`<section class="bloque" aria-label=${capitaliza(fechaLarga(g.fecha))}>
+  return html`<${TicketsMercadona} />
+    ${grupos.slice(0, dias).map((g) => html`<section class="bloque" aria-label=${capitaliza(fechaLarga(g.fecha))}>
       <div class="bloque__cabecera"><h2 class="compra-grupo">${capitaliza(fechaLarga(g.fecha))}</h2></div>
       <ul class="filas">
         ${g.compras.map((c) => {

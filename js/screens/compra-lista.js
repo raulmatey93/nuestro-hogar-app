@@ -50,7 +50,9 @@ export function Lista({ buscar }) {
   const lista = useTabla('Lista');
   const compras = useTabla('Compras');
   const personas = useTabla('Personas');
+  const pedidos = useTabla('Pedidos');
   const sync = useEstadoSync();
+  const [enCamino, setEnCamino] = useState(null);
   const [q, setQ] = useState('');
   const [pasillo, setPasillo] = useState(OTROS);
   const [editandoId, setEditandoId] = useState(null);
@@ -121,6 +123,9 @@ export function Lista({ buscar }) {
 
   const anadir = (producto) => {
     anadirALista(lista, producto, { insertar, cambiar });
+    // «Ya está en camino»: avisa si un pedido abierto lo trae, para no comprarlo dos veces.
+    const pedido = NH.pedidos && NH.pedidos.enCamino ? NH.pedidos.enCamino(pedidos, producto.nombre)[0] : null;
+    setEnCamino(pedido ? { nombre: producto.nombre, tienda: pedido.tienda || 'un pedido' } : null);
     setQ('');
     enfocarBuscador();
   };
@@ -130,6 +135,7 @@ export function Lista({ buscar }) {
     if (!nombre) return;
     const campos = { nombre, categoria: pasillo, unidad: 'ud', favorito: false };
     const id = insertar('Productos', campos);
+    if (!id) return; // bloqueado por la guardia de datos sensibles
     anadir({ id, ...campos });
   };
 
@@ -216,6 +222,8 @@ export function Lista({ buscar }) {
           <${Boton} tipo="primario" icono="plus" onClick=${crear}>Añadir «${q.trim()}»<//>
         </div>`}
       </div>`}
+      ${enCamino && html`<p class="nota" role="status"><${Icono} nombre="camion" tam=${16} />
+        ${enCamino.nombre} ya está en camino en ${enCamino.tienda}. <a href="#/paquetes">Ver el pedido</a></p>`}
     </section>
 
     ${cargando ? html`<${Cargando} filas=${4} etiqueta="Cargando la lista" />`

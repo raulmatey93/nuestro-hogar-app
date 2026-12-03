@@ -4,7 +4,8 @@ import { Hoja } from './sheet.js';
 import { Aviso } from './states.js';
 import { relativo } from '../lib/dates.js';
 
-const activo = (ruta, destino) => ruta === destino.ruta || ruta.startsWith(destino.ruta + '/');
+const dentro = (ruta, base) => ruta === base || ruta.startsWith(base + '/');
+const activo = (ruta, destino) => dentro(ruta, destino.ruta) || (destino.tambien || []).some((b) => dentro(ruta, b));
 
 // El enlace de saltar no puede usar href="#principal": el hash es del router.
 const saltar = (e) => {
@@ -14,7 +15,7 @@ const saltar = (e) => {
 };
 
 /**
- * destinos: [{ruta, etiqueta, icono}] (solo pantallas construidas).
+ * destinos: [{ruta, etiqueta, icono, tambien?: [rutas que también lo marcan]}].
  * acciones: [{id, etiqueta, icono, hacer()}] para el botón «+». Con una sola, el «+» la ejecuta.
  * aviso: {texto, accion, onAccion} para el aviso flotante (cambios rechazados, nueva versión).
  */
