@@ -1,4 +1,4 @@
-// Hoy · tarjeta de citas y marcas de la franja, desde el calendario familiar (Google Calendar).
+// Hoy · tarjeta de citas, desde el calendario familiar (Google Calendar).
 import { html, useMemo } from '../vendor/standalone.module.js';
 import { useTabla } from '../store.js';
 import { useAgenda } from './agenda-datos.js';
@@ -8,25 +8,6 @@ const MAX_FILAS = 4;
 const TEMPRANO = '10:00'; // lo de mañana solo entra si empieza antes de esta hora
 
 const rangoHoy = (hoyIso) => ({ desde: hoyIso, hasta: agenda().sumarDias(hoyIso, 1) });
-
-/** Citas de hoy como marcas de la franja: [{ desde, hasta, tipo: 'evento', etiqueta }]. Solo las que tienen hora. */
-export function useMarcasAgenda(hoyIso) {
-  const rango = useMemo(() => rangoHoy(hoyIso), [hoyIso]);
-  const datos = useAgenda(rango);
-  return useMemo(() => {
-    if (!datos.listo) return [];
-    const ini = `${hoyIso}T00:00`;
-    const fin = `${hoyIso}T23:59`;
-    return agenda().delDia(datos.eventos, hoyIso)
-      .filter((ev) => !ev.todoElDia)
-      .map((ev) => ({
-        desde: ev.inicio < ini ? ini : ev.inicio,
-        hasta: ev.fin > fin ? fin : ev.fin,
-        tipo: 'evento',
-        etiqueta: ev.titulo,
-      }));
-  }, [datos.listo, datos.eventos, hoyIso]);
-}
 
 function Fila({ ev, fecha, esManana, nombres, pasado, ahoraLocal }) {
   const hora = ev.todoElDia ? 'Todo el día'

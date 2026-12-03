@@ -4,10 +4,7 @@ import { useTabla } from '../store.js';
 
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
-function nombre(p) {
-  const a = globalThis.NH.pedidos.articulos(p);
-  return `${p.tienda || 'Pedido'}${a.length ? `: ${a[0].nombre}${a.length > 1 ? ` y ${a.length - 1} más` : ''}` : ''}`;
-}
+const nombre = (p) => globalThis.NH.pedidos.titulo(p);
 
 export function TarjetaPaquetes({ hoyIso }) {
   const pedidos = useTabla('Pedidos');

@@ -1,5 +1,5 @@
 // Agenda · pestaña Calendario: eventos de Google Calendar en vistas de día, semana y mes, con conflictos,
-// tareas con fecha (solo lectura) y alta o edición en una hoja.
+// tareas con fecha y paquetes que llegan (solo lectura) y alta o edición en una hoja.
 import { html, useEffect, useMemo, useState } from '../vendor/standalone.module.js';
 import { Boton, Chip } from '../ui/controls.js';
 import { Icono } from '../ui/icons.js';
@@ -77,30 +77,44 @@ function FilaTarea({ tarea, nombres }) {
   </a></li>`;
 }
 
-function ListaDia({ fecha, eventos, tareas, nombres, conflictosPorId, porId, onAbrir }) {
+// Un paquete que llega ese día: como un evento de todo el día, pero de solo lectura; lleva a sus pedidos.
+function FilaPaquete({ pedido }) {
+  return html`<li><a class="fila agenda-fila agenda-fila--tarea" href="#/paquetes">
+    <span class="agenda-fila__hora"><${Icono} nombre="paquete" tam=${20} /></span>
+    <span class="fila__principal">
+      <span class="fila__titulo">${globalThis.NH.pedidos.titulo(pedido)}</span>
+      <span class="fila__meta">${pedido.transportista ? `Llega el paquete, con ${pedido.transportista}` : 'Llega el paquete'}</span>
+    </span>
+  </a></li>`;
+}
+
+function ListaDia({ fecha, eventos, tareas, paquetes = [], nombres, conflictosPorId, porId, onAbrir }) {
   return html`<ul class="filas">
     ${eventos.map((ev) => html`<${FilaEvento} key=${ev.id} ev=${ev} fecha=${fecha} nombres=${nombres}
       choques=${conflictosPorId.get(ev.id) || []} porId=${porId} onAbrir=${onAbrir} />`)}
+    ${paquetes.map((p) => html`<${FilaPaquete} key=${p.id} pedido=${p} />`)}
     ${tareas.map((t) => html`<${FilaTarea} key=${t.id} tarea=${t} nombres=${nombres} />`)}
   </ul>`;
 }
 
-function VistaDia({ fecha, eventos, tareas, ...resto }) {
+function VistaDia({ fecha, eventos, tareas, paquetes, ...resto }) {
   const delDia = agenda().delDia(eventos, fecha);
   const tareasDia = tareas.get(fecha) || [];
-  if (delDia.length + tareasDia.length === 0) {
+  const paquetesDia = paquetes.get(fecha) || [];
+  if (delDia.length + tareasDia.length + paquetesDia.length === 0) {
     return html`<${Vacio} titulo="No hay nada este día"
-      texto="Los eventos del calendario familiar y las tareas con fecha aparecerán aquí."
+      texto="Los eventos del calendario familiar, las tareas con fecha y los paquetes que llegan aparecerán aquí."
       accion=${html`<${Boton} icono="plus" onClick=${resto.onNuevo}>Añadir un evento<//>`} />`;
   }
-  return html`<${ListaDia} fecha=${fecha} eventos=${delDia} tareas=${tareasDia} ...${resto} />`;
+  return html`<${ListaDia} fecha=${fecha} eventos=${delDia} tareas=${tareasDia} paquetes=${paquetesDia} ...${resto} />`;
 }
 
-function VistaSemana({ fecha, eventos, tareas, hoyIso, ...resto }) {
+function VistaSemana({ fecha, eventos, tareas, paquetes, hoyIso, ...resto }) {
   const s = agenda().semana(eventos, fecha);
   return html`<div class="agenda-semana">
     ${s.dias.map((d, i) => {
       const tareasDia = tareas.get(d.fecha) || [];
+      const paquetesDia = paquetes.get(d.fecha) || [];
       return html`<section class=${'agenda-semana__dia' + (d.fecha === hoyIso ? ' agenda-semana__dia--hoy' : '')} aria-labelledby=${'sem-' + d.fecha}>
         <h3 id=${'sem-' + d.fecha} class="agenda-semana__titulo">
           <button type="button" class="agenda-semana__ir" onClick=${() => resto.onIrADia(d.fecha)}
@@ -108,23 +122,25 @@ function VistaSemana({ fecha, eventos, tareas, hoyIso, ...resto }) {
             <span>${DIAS_CORTOS[i]}</span><span class="num agenda-semana__num">${dia(d.fecha)}</span>
           </button>
         </h3>
-        ${d.eventos.length + tareasDia.length === 0
+        ${d.eventos.length + tareasDia.length + paquetesDia.length === 0
           ? html`<p class="texto-2 agenda-semana__libre">Libre</p>`
-          : html`<${ListaDia} fecha=${d.fecha} eventos=${d.eventos} tareas=${tareasDia} ...${resto} />`}
+          : html`<${ListaDia} fecha=${d.fecha} eventos=${d.eventos} tareas=${tareasDia} paquetes=${paquetesDia} ...${resto} />`}
       </section>`;
     })}
   </div>`;
 }
 
-function VistaMes({ fecha, eventos, tareas, hoyIso, conflictosPorId, onIrADia }) {
+function VistaMes({ fecha, eventos, tareas, paquetes, hoyIso, conflictosPorId, onIrADia }) {
   const m = agenda().mes(eventos, fecha);
   return html`<table class="agenda-mes" aria-label=${mesAnio(fecha)}>
     <thead><tr>${DIAS_INICIAL.map((l, i) => html`<th scope="col" abbr=${DIAS_CORTOS[i]}>${l}</th>`)}</tr></thead>
     <tbody>
       ${m.semanas.map((sem) => html`<tr>${sem.map((d) => {
         const nTareas = (tareas.get(d.fecha) || []).length;
+        const nPaquetes = (paquetes.get(d.fecha) || []).length;
         const choque = d.eventos.some((e) => conflictosPorId.has(e.id));
-        const resumen = [`${d.total} ${d.total === 1 ? 'evento' : 'eventos'}`, nTareas ? `${nTareas} ${nTareas === 1 ? 'tarea' : 'tareas'}` : '', choque ? 'con conflicto' : '']
+        const resumen = [d.total || !(nTareas || nPaquetes) ? `${d.total} ${d.total === 1 ? 'evento' : 'eventos'}` : '', nTareas ? `${nTareas} ${nTareas === 1 ? 'tarea' : 'tareas'}` : '',
+          nPaquetes ? `${nPaquetes} ${nPaquetes === 1 ? 'paquete' : 'paquetes'}` : '', choque ? 'con conflicto' : '']
           .filter(Boolean).join(', ');
         return html`<td>
           <button type="button" class=${'agenda-mes__dia' + (d.delMes ? '' : ' agenda-mes__dia--fuera') + (d.fecha === hoyIso ? ' agenda-mes__dia--hoy' : '')}
@@ -133,6 +149,7 @@ function VistaMes({ fecha, eventos, tareas, hoyIso, conflictosPorId, onIrADia })
             <span class="num">${dia(d.fecha)}</span>
             <span class="agenda-mes__marcas" aria-hidden="true">
               ${Array.from({ length: Math.min(3, d.total) }, () => html`<i class="agenda-mes__punto"></i>`)}
+              ${nPaquetes > 0 && html`<i class="agenda-mes__punto agenda-mes__punto--paquete"></i>`}
               ${nTareas > 0 && html`<i class="agenda-mes__punto agenda-mes__punto--tarea"></i>`}
               ${choque && html`<${Icono} nombre="alerta" tam=${12} />`}
             </span>
@@ -147,6 +164,7 @@ export function Calendario({ query }) {
   const hoyIso = hoyMadrid();
   const personas = useTabla('Personas');
   const tareas = useTabla('Tareas');
+  const pedidos = useTabla('Pedidos');
   const [vista, setVista] = useState('dia');
   const [fecha, setFecha] = useState(hoyIso);
   const [persona, setPersona] = useState('todos');
@@ -178,6 +196,15 @@ export function Calendario({ query }) {
     }
     return m;
   }, [tareas, persona]);
+  // Los paquetes son de casa: se ven con «Todos» y «Común», y con una persona si los pidió ella.
+  const paquetesPorDia = useMemo(() => {
+    const m = new Map();
+    for (const [f, ps] of Object.entries(globalThis.NH.pedidos.entregasPorDia(pedidos, hoyIso))) {
+      const vistos = ps.filter((p) => persona === 'todos' || COMUN_TAREA.includes(String(p.quien || '')) || p.quien === persona);
+      if (vistos.length) m.set(f, vistos);
+    }
+    return m;
+  }, [pedidos, persona, hoyIso]);
 
   const abrirNuevo = (f) => setHoja({ abierta: true, evento: null, fecha: f || fecha });
   const nuevo = query && query.get('nuevo');
@@ -214,7 +241,7 @@ export function Calendario({ query }) {
 
   let contenido;
   if (datos.listo) {
-    const comun = { eventos: visibles, tareas: tareasPorDia, nombres, conflictosPorId, porId, hoyIso,
+    const comun = { eventos: visibles, tareas: tareasPorDia, paquetes: paquetesPorDia, nombres, conflictosPorId, porId, hoyIso,
       onAbrir: (ev) => setHoja({ abierta: true, evento: ev, fecha }), onNuevo: () => abrirNuevo(fecha), onIrADia: irADia };
     contenido = vista === 'dia' ? html`<${VistaDia} fecha=${fecha} ...${comun} />`
       : vista === 'semana' ? html`<${VistaSemana} fecha=${fecha} ...${comun} />`

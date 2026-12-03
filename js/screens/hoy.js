@@ -4,7 +4,7 @@ import { Boton, Campo } from '../ui/controls.js';
 import { Icono } from '../ui/icons.js';
 import { Hoja } from '../ui/sheet.js';
 import { Cargando, Vacio, ErrorEstado } from '../ui/states.js';
-import { Franja, horaDecimal } from '../ui/franja.js';
+import { Franja, horaDecimal, diaFranja } from '../ui/franja.js';
 import { llamar } from '../api.js';
 import * as db from '../db.js';
 import { useTabla, useEstadoSync, insertar, sincronizar } from '../store.js';
@@ -15,7 +15,7 @@ import { navegar } from '../router.js';
 import { TarjetaTareas } from './hoy-tareas.js';
 import { TarjetaDinero } from './hoy-dinero.js';
 import { TarjetaPiscina } from './hoy-piscina.js';
-import { TarjetaAgenda, useMarcasAgenda } from './hoy-agenda.js';
+import { TarjetaAgenda } from './hoy-agenda.js';
 import { TarjetaPaquetes, marcasPaquetes } from './hoy-paquetes.js';
 import { TarjetaBebe } from './hoy-bebe.js';
 
@@ -285,7 +285,7 @@ function Ventilacion({ clima, lecturas, ahora }) {
     </dl>
     ${r.deshumidificador === 'conviene' && html`<p class="nota nota--aviso"><${Icono} nombre="alerta" tam=${16} />El deshumidificador conviene: dentro hay ${Math.round(dentro.hr)} % y no hay una hora buena para ventilar en las próximas 6 h.</p>`}
     ${r.deshumidificador === 'opcional' && html`<p class="nota"><${Icono} nombre="gota" tam=${16} />Deshumidificador opcional: dentro hay ${Math.round(dentro.hr)} %; lo cómodo es entre 40 y 60 %.</p>`}
-    ${!dentro && v && html`<p class="tenue pequeno">${r.nota || 'Sin medición de dentro: se elige la hora con el aire de fuera más seco.'}</p>`}
+    ${!dentro && v && html`<p class="tenue pequeno">${r.nota || 'Sin medición de dentro: se supone que dentro hay unos 20°.'}</p>`}
     ${edad && html`<p class="tenue pequeno">Dentro: ${edad}.</p>`}
     <div class="bloque__pie">
       <${Boton} icono="gota" onClick=${() => setMedir(true)}>${dentro ? 'Nueva medición' : 'Apuntar humedad de dentro'}<//>
@@ -540,8 +540,9 @@ export function Hoy() {
   const fase = faseCarga(lista.length > 0, sync);
   const sugerencias = globalThis.NH.shopping.suggestions(productos, compras, lista, hoyIso);
   const pedidos = useTabla('Pedidos');
-  const marcasCitas = useMarcasAgenda(hoyIso);
-  const marcas = [...marcasVentilar(clima, lecturas, ahora), ...marcasCitas, ...marcasPaquetes(pedidos, hoyIso)];
+  const dia = diaFranja(ahora);
+  // Las citas no van en la gráfica: en una hora no cabe su nombre (salía «Rev») y ya están enteras en «Citas», debajo.
+  const marcas = [...marcasVentilar(clima, lecturas, ahora), ...marcasPaquetes(pedidos, hoyIso)];
 
   let compra;
   if (fase === 'datos') {
@@ -569,7 +570,7 @@ export function Hoy() {
     <${Cabecera} titulo=${saludo(Math.floor(horaDecimal(ahora)))} subtitulo=${`${capitaliza(fechaLarga(hoyIso))}, ${RELOJ.format(ahora)}`} />
     <section class="dia" aria-label="El tiempo de hoy">
       <${Tiempo} clima=${clima} ahora=${ahora} />
-      ${clima.datos && html`<${Franja} horas=${clima.datos.horas} ahora=${ahora} marcas=${marcas} />`}
+      ${clima.datos && html`<${Franja} horas=${clima.datos.horas} ahora=${ahora} marcas=${marcas} dia=${dia} />`}
     </section>
     <${Atencion} hoyIso=${hoyIso} ahora=${ahora} />
     <div class="hoy__rejilla">

@@ -84,6 +84,23 @@ NH.pedidos = (function () {
     };
   }
 
+  /** Nombre corto del pedido: «Amazon: Plancha de pelo y 1 más». */
+  function titulo(p) {
+    var a = articulos(p);
+    return ((p && p.tienda) || 'Pedido') + (a.length ? ': ' + a[0].nombre + (a.length > 1 ? ' y ' + (a.length - 1) + ' más' : '') : '');
+  }
+
+  /** Lo que está por llegar, agrupado por el día de llegada estimada (para la agenda): { 'YYYY-MM-DD': [pedido, …] }. Sin fecha no entra. */
+  function entregasPorDia(pedidos, hoy) {
+    var out = {};
+    (pedidos || []).forEach(function (p) {
+      var f = String((p && p.llegadaEstimada) || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || !porLlegar(p, hoy)) return;
+      (out[f] = out[f] || []).push(p);
+    });
+    return out;
+  }
+
   function nombreDia(iso) { return DIAS[new Date(iso + 'T12:00:00Z').getUTCDay()]; }
 
   /** Avisos: devolución que vence en ≤ 3 días (gravedad 2; 3 si vence hoy). */
@@ -147,6 +164,7 @@ NH.pedidos = (function () {
 
   return {
     ESTADOS: ESTADOS, DIAS_ATRASO: DIAS_ATRASO, abierto: abierto, atrasado: atrasado, porLlegar: porLlegar, articulos: articulos, enCamino: enCamino, clasificar: clasificar, llegadas: llegadas, avisos: avisos,
+    titulo: titulo, entregasPorDia: entregasPorDia,
     diaPedido: diaPedido, gastoMes: gastoMes
   };
 })();

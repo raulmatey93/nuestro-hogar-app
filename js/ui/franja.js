@@ -1,5 +1,5 @@
 import { html } from '../vendor/standalone.module.js';
-import { hoyMadrid } from '../lib/dates.js';
+import { hoyMadrid, fechaLarga } from '../lib/dates.js';
 
 // La franja de hoy: una regla de 7 a 23 h con la temperatura (filete), la lluvia
 // probable (trazo bajo), la hora actual y las marcas del día (ventilar, citas, entregas).
@@ -35,6 +35,29 @@ export function horaDecimal(ahora = new Date()) {
   }).formatToParts(ahora);
   const v = (tipo) => Number(p.find((x) => x.type === tipo).value);
   return (v('hour') % 24) + v('minute') / 60;
+}
+
+const diaSiguiente = (iso) => new Date(Date.parse(`${iso}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
+
+/**
+ * El día que enseña la franja: hoy hasta las 23 h; a partir de ahí, mañana, porque lo de hoy ya ha pasado.
+ * → { iso, manana, etiqueta: 'Hoy' | 'Mañana, viernes 4' }
+ */
+export function diaFranja(ahora = new Date()) {
+  const hoy = hoyMadrid(ahora);
+  if (horaDecimal(ahora) < HASTA) return { iso: hoy, manana: false, etiqueta: 'Hoy' };
+  const iso = diaSiguiente(hoy);
+  return { iso, manana: true, etiqueta: `Mañana, ${fechaLarga(iso).split(' de ')[0]}` };
+}
+
+/** Temperatura a la hora `h` (decimal), entre las dos horas de al lado. Sin alguna de las dos, null: no se inventa. */
+export function tempEn(puntos, h) {
+  const a = (puntos || []).find((p) => p.h === Math.floor(h));
+  if (!a || a.temp === null) return null;
+  if (h === a.h) return a.temp;
+  const b = puntos.find((p) => p.h === a.h + 1);
+  if (!b || b.temp === null) return null;
+  return a.temp + (b.temp - a.temp) * (h - a.h);
 }
 
 /** 'YYYY-MM-DDTHH:MM' en hora de casa → hora decimal. */
@@ -74,21 +97,27 @@ export function leerFranja(horas, hoyIso) {
   return { puntos, max, min, lluvias };
 }
 
-/** Resumen en una o dos frases, el mismo para la vista y para el lector de pantalla. */
-export function resumenFranja({ puntos, max, min, lluvias }) {
-  if (!puntos.length) return 'Sin previsión por horas para hoy.';
+/** La lluvia probable en una frase, o null si no la hay. Es lo único que la franja escribe a la vista. */
+export function notaLluvia({ lluvias }) {
+  if (!lluvias || !lluvias.length) return null;
+  return `Lluvia probable ${enumerar(lluvias.map((t) => `de ${t.desde} a ${t.hasta} h (hasta un ${t.prob} %)`))}.`;
+}
+
+/** Resumen en una o dos frases para el lector de pantalla (a la vista ya están la gráfica y sus etiquetas). */
+export function resumenFranja(datos, cuando = 'hoy') {
+  const { puntos, max, min } = datos;
+  const sinDatos = `Sin previsión por horas para ${cuando}.`;
+  if (!puntos.length) return sinDatos;
   const frases = [];
   if (max && min) {
     frases.push(max.temp === min.temp || grados(max.temp) === grados(min.temp)
       ? `De 7 a 23 h, ${grados(max.temp)}.`
       : `De 7 a 23 h, de ${grados(min.temp)} a ${grados(max.temp)}; la máxima, a las ${max.h} h.`);
   }
-  if (lluvias.length) {
-    frases.push(`Lluvia probable ${enumerar(lluvias.map((t) => `de ${t.desde} a ${t.hasta} h (hasta un ${t.prob} %)`))}.`);
-  } else if (puntos.some((p) => p.prob !== null)) {
-    frases.push('Sin lluvia probable.');
-  }
-  return frases.join(' ') || 'Sin previsión por horas para hoy.';
+  const lluvia = notaLluvia(datos);
+  if (lluvia) frases.push(lluvia);
+  else if (puntos.some((p) => p.prob !== null)) frases.push('Sin lluvia probable.');
+  return frases.join(' ') || sinDatos;
 }
 
 /** Tramos seguidos de horas con temperatura (un hueco corta el filete, no se inventa). */
@@ -109,13 +138,15 @@ function tramosTemp(puntos) {
  * marcas: [{desde, hasta, tipo: 'ventilar'|'evento'|'entrega', etiqueta}], con desde/hasta
  * como 'YYYY-MM-DDTHH:MM' en hora de casa. Vacío hasta la fase 4.
  */
-export function Franja({ horas, ahora = new Date(), marcas = [] }) {
-  const hoyIso = hoyMadrid(ahora);
+export function Franja({ horas, ahora = new Date(), marcas = [], dia = diaFranja(ahora) }) {
+  const hoyIso = dia.iso;
   const datos = leerFranja(horas, hoyIso);
   const { puntos, max, min } = datos;
-  const resumen = resumenFranja(datos);
+  const resumen = resumenFranja(datos, dia.manana ? 'mañana' : 'hoy');
+  const lluviaTexto = notaLluvia(datos);
   const hAhora = horaDecimal(ahora);
-  const enRango = hAhora >= DESDE && hAhora <= HASTA;
+  const enRango = !dia.manana && hAhora >= DESDE && hAhora <= HASTA;
+  const tAhora = enRango && max ? tempEn(puntos, hAhora) : null;
 
   const y = (t) => (max.temp === min.temp
     ? (Y_ARRIBA + Y_ABAJO) / 2
@@ -136,6 +167,7 @@ export function Franja({ horas, ahora = new Date(), marcas = [] }) {
   };
 
   return html`<figure class="franja">
+    <figcaption class="franja__dia">${dia.etiqueta}<span class="visually-hidden">. ${resumen}</span></figcaption>
     <div class="franja__vista" aria-hidden="true">
       ${marcasHoy.length > 0 && html`<div class="franja__marcas">
         ${marcasHoy.map((m) => html`<span class=${`franja__marca franja__marca--${m.tipo}`}
@@ -152,15 +184,16 @@ export function Franja({ horas, ahora = new Date(), marcas = [] }) {
         ${max && html`<span class=${'franja__dato' + lado(max.h)} style=${`left:${pct(max.h)}%;top:${y(max.temp)}%`}>${grados(max.temp)}</span>`}
         ${min && min.h !== max.h && grados(min.temp) !== grados(max.temp) && html`<span class=${'franja__dato franja__dato--min' + lado(min.h)}
           style=${`left:${pct(min.h)}%;top:${y(min.temp)}%`}>${grados(min.temp)}</span>`}
-        ${enRango && html`<div class=${'franja__ahora' + (pct(hAhora) > 85 ? ' franja__ahora--fin' : '')} style=${`left:${pct(hAhora)}%`}><span>ahora</span></div>`}
+        ${enRango && html`<div class="franja__ahora" style=${`left:${pct(hAhora)}%`}></div>`}
+        ${tAhora !== null && html`<span class="franja__punto" style=${`left:${pct(hAhora)}%;top:${y(tAhora)}%`}></span>`}
       </div>
       <div class="franja__regla">
         ${ETIQUETAS.map((h) => html`<span class=${'franja__hora' + (h === DESDE ? ' franja__hora--inicio' : '')} style=${`left:${pct(h)}%`}>${h}</span>`)}
       </div>
     </div>
-    <figcaption class="franja__resumen">${resumen}</figcaption>
+    ${lluviaTexto && html`<p class="franja__nota" aria-hidden="true">${lluviaTexto}</p>`}
     ${puntos.length > 0 && html`<table class="visually-hidden">
-      <caption>Previsión por horas de hoy</caption>
+      <caption>Previsión por horas de ${dia.manana ? 'mañana' : 'hoy'}</caption>
       <thead><tr><th scope="col">Hora</th><th scope="col">Temperatura</th><th scope="col">Probabilidad de lluvia</th></tr></thead>
       <tbody>${puntos.map((p) => html`<tr>
         <th scope="row">${p.h}:00</th>

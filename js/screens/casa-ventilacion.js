@@ -103,7 +103,7 @@ function Recomendacion({ r, hoyIso, ahora }) {
     ${!r.deshumidificador && dentro && html`<p class="nota"><${Icono} nombre="humedad" tam=${16} />Sin necesidad de deshumidificador por ahora. Lo cómodo es entre 40 y 60 %.</p>`}
     ${r.nota && v && html`<p class="tenue pequeno">${r.nota}</p>`}
     ${dentro && html`<p class="tenue pequeno">Dentro: medido ${relativo(dentro.fecha, ahora)}${dentro.confianza === 'medido' ? '' : ', puede haber cambiado'}.</p>`}
-    <p class="tenue pequeno">Los umbrales son orientativos: solo se proponen horas de ${ventilacion().UMBRALES.horaDesde} a ${ventilacion().UMBRALES.horaHasta} h; se ventila si fuera hay al menos ${ventilacion().UMBRALES.deltaMin} g/m³ menos de agua que dentro, con lluvia por debajo del ${ventilacion().UMBRALES.lluviaMax} % y viento por debajo de ${ventilacion().UMBRALES.vientoMax} km/h. El deshumidificador se sugiere desde el ${ventilacion().UMBRALES.hrConviene} % de humedad dentro.</p>
+    <p class="tenue pequeno">Los umbrales son orientativos: solo se proponen horas de ${ventilacion().UMBRALES.horaDesde} a ${ventilacion().UMBRALES.horaHasta} h, y de ellas la más templada (en verano, la más fresca); se ventila si fuera hay al menos ${ventilacion().UMBRALES.deltaMin} g/m³ menos de agua que dentro, con lluvia por debajo del ${ventilacion().UMBRALES.lluviaMax} % y viento por debajo de ${ventilacion().UMBRALES.vientoMax} km/h. El deshumidificador se sugiere desde el ${ventilacion().UMBRALES.hrConviene} % de humedad dentro.</p>
   </section>`;
 }
 

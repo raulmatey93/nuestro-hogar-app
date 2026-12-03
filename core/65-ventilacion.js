@@ -19,9 +19,10 @@ NH.ventilacion = (function () {
     // Sin medición de dentro se supone esta temperatura (en los meses de calor, la segunda).
     tDentro: 20,
     tDentroCalor: 25,
-    // Sin medición, horas casi igual de secas (hasta esta diferencia, g/m³) se desempatan por temperatura.
-    toleranciaAh: 0.5,
-    mesesFrios: [11, 12, 1, 2, 3],
+    // Una ventana de 2 h se prefiere si su temperatura media queda a estos grados o menos de la mejor hora suelta.
+    margenDoble: 1,
+    // Se ventila en la primera ocasión (hoy, si queda) salvo que más adelante haga más de estos grados de diferencia.
+    margenHoy: 2,
     mesesCalor: [6, 7, 8, 9]
   };
 
@@ -216,9 +217,7 @@ NH.ventilacion = (function () {
     }
 
     var aptas = prep.filter(function (p) { return p.apta; });
-    var mes = e.mes;
-    var frio = enLista(u.mesesFrios, mes);
-    var calor = enLista(u.mesesCalor, mes);
+    var calor = enLista(u.mesesCalor, e.mes);
     var ningunaApta = 'Ninguna hora de día (de ' + u.horaDesde + ' a ' + u.horaHasta + ' h) de las próximas 24 h es buena para ventilar: hay lluvia o viento.';
 
     // Ventanas de 1 y 2 horas consecutivas aptas
@@ -236,63 +235,43 @@ NH.ventilacion = (function () {
     var tSupuesta = calor ? u.tDentroCalor : u.tDentro;
     var tDentro = interior ? interior.temp : tSupuesta;
 
-    // clave de desempate por temperatura: mayor es mejor
-    function claveTemp(w) {
-      var t = media(w, function (p) { return p.h.temp; });
-      if (frio && !calor) return t;
-      if (calor && !frio) return -t;
-      return 0;
-    }
-    // mejor: puntuación mayor (redondeada a 0,1), luego temperatura, luego más temprana
-    function mejor(cands, puntua) {
+    // Se abre cuando fuera hace más temperatura (con un bebé en casa no se abre a primera hora con frío);
+    // en los meses de calor, cuando hace más fresco. A igual temperatura, la que más seca; luego la más temprana.
+    var signo = calor ? -1 : 1;
+    function tempDe(w) { return media(w, function (p) { return p.h.temp; }); }
+    function clave(w) { return Math.round(signo * tempDe(w) * 10) / 10; }
+    function secado(w) { return Math.round((interior ? media(w, delta) : -media(w, function (p) { return p.ah; })) * 10) / 10; }
+    function mejor(cands) {
       var best = null;
-      var bs = null;
-      var bt = null;
       for (var k = 0; k < cands.length; k++) {
-        var s = Math.round(puntua(cands[k]) * 10) / 10;
-        var t = claveTemp(cands[k]);
-        if (best === null || s > bs || (s === bs && t > bt)) { best = cands[k]; bs = s; bt = t; }
+        var w = cands[k];
+        if (best === null || clave(w) > clave(best) || (clave(w) === clave(best) && secado(w) > secado(best))) best = w;
       }
       return best;
     }
+    // 2 h si su temperatura media se queda a margenDoble grados o menos de la mejor hora suelta.
+    function elegirEntre(ws) {
+      var s1 = mejor(ws.filter(function (w) { return w.length === 1; }));
+      var s2 = mejor(ws.filter(function (w) { return w.length === 2; }));
+      if (!s2 || !s1) return s2 || s1;
+      return clave(s1) - clave(s2) <= u.margenDoble ? s2 : s1;
+    }
 
-    if (interior) {
-      var utiles = function (w) { return w.every(function (p) { return delta(p) >= u.deltaMin; }); };
-      var doble = ventanas.filter(function (w) { return w.length === 2 && utiles(w); });
-      var simple = ventanas.filter(function (w) { return w.length === 1 && utiles(w); });
-      var cands = doble.length ? doble : simple;
-      if (cands.length) {
-        elegida = mejor(cands, function (w) { return media(w, delta); });
-      } else if (aptas.length === 0) {
-        notas.push(ningunaApta);
-      } else {
-        notas.push('Fuera hay tanta humedad como dentro: ventilar no secaría la casa.');
-      }
+    var seca = interior
+      ? function (w) { return w.every(function (p) { return delta(p) >= u.deltaMin; }); }
+      : function () { return true; };
+    var validas = ventanas.filter(seca);
+    if (!interior) notas.push('Sin medición de dentro: se supone que dentro hay unos ' + tSupuesta + '°.');
+    if (validas.length) {
+      // La primera ocasión (hoy, si aún queda), salvo que más adelante haga más de margenHoy grados más (o menos, con calor).
+      var dia = validas[0][0].h.hora.slice(0, 10);
+      var pronto = elegirEntre(validas.filter(function (w) { return w[0].h.hora.slice(0, 10) === dia; }));
+      var todas = elegirEntre(validas);
+      elegida = clave(todas) - clave(pronto) <= u.margenHoy ? pronto : todas;
+    } else if (aptas.length === 0) {
+      notas.push(ningunaApta);
     } else {
-      notas.push('Sin medición de dentro: se elige la hora de día con el aire de fuera más seco y se supone que dentro hay unos ' + tSupuesta + '°.');
-      if (aptas.length === 0) {
-        notas.push(ningunaApta);
-      } else {
-        var unicas = ventanas.filter(function (w) { return w.length === 1; });
-        var base;
-        if (frio !== calor) {
-          // En invierno (o en verano) la humedad de fuera cambia poco a lo largo del día:
-          // entre las horas casi igual de secas, la más templada (o la más fresca).
-          var minAh = Math.min.apply(null, unicas.map(function (w) { return w[0].ah; }));
-          var casi = unicas.filter(function (w) { return w[0].ah - minAh <= u.toleranciaAh; });
-          base = mejor(casi, function () { return 0; });
-        } else {
-          base = mejor(unicas, function (w) { return -w[0].ah; });
-        }
-        elegida = base;
-        // amplía a 2 h si la hora contigua apta es casi igual de seca (≤ 0,5 g/m³ más)
-        var dobles = ventanas.filter(function (w) {
-          return w.length === 2 && (w[0] === base[0] || w[1] === base[0]);
-        }).filter(function (w) {
-          return Math.max(w[0].ah, w[1].ah) - base[0].ah <= 0.5;
-        });
-        if (dobles.length) elegida = mejor(dobles, function (w) { return -media(w, function (p) { return p.ah; }); });
-      }
+      notas.push('Fuera hay tanta humedad como dentro: ventilar no secaría la casa.');
     }
 
     if (elegida) {
@@ -304,10 +283,18 @@ NH.ventilacion = (function () {
       if (interior) eficacia = dAh >= u.deltaFuerte ? 'muy eficaz' : 'recomendada';
       var hrDentro = hrDeAh(ahOut, tDentro);
       hrDentro = hrDentro === null ? null : r0(hrDentro);
+      // ¿Incluye la hora de día más templada (o fresca) de ese día?
+      var diaElegido = elegida[0].h.hora.slice(0, 10);
+      var tope = null;
+      prep.forEach(function (p) {
+        if (p.razon === 'noche' || p.h.hora.slice(0, 10) !== diaElegido || !esNum(p.h.temp)) return;
+        if (tope === null || signo * p.h.temp > signo * tope) tope = p.h.temp;
+      });
+      var esTope = elegida.some(function (p) { return p.h.temp === tope; });
+      var base = 'Es la hora más ' + (calor ? 'fresca' : 'templada') + (esTope ? ' del día' : ' en la que se puede ventilar');
       motivo = interior
-        ? 'Fuera hay ' + coma(dAh) + ' g/m³ menos de agua que dentro'
-        : 'Es la hora de día en que el aire de fuera trae menos agua' +
-          (hrDentro === null ? '' : ': al entrar y calentarse a unos ' + tDentro + '° se queda en un ' + hrDentro + ' % de humedad');
+        ? base + ' y fuera hay ' + coma(dAh) + ' g/m³ menos de agua que dentro'
+        : base + (hrDentro === null ? '' : ': al entrar y calentarse a unos ' + tDentro + '°, el aire de fuera se queda en un ' + hrDentro + ' % de humedad');
       var dur = duracion(media(elegida, function (p) { return Math.abs(tDentro - p.h.temp); }));
       var ult = elegida[elegida.length - 1].h.hora;
       var sinDato = elegida.some(function (p) { return p.sinDato; });

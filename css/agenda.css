@@ -62,6 +62,8 @@
 .agenda-mes__marcas { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--space-3xs); min-height: 10px; color: var(--color-ink-2); }
 .agenda-mes__punto { display: block; width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--color-accent); }
 .agenda-mes__punto--tarea { background: none; border: var(--rule-hair) solid var(--color-muted); }
+/* Un paquete que llega: un cuadradito, para distinguirlo de los eventos por la forma y no solo por el color. */
+.agenda-mes__punto--paquete { border-radius: 1px; background: var(--color-ink-2); }
 
 @media (min-width: 900px) {
   .agenda-mes__dia { min-height: 88px; }
