@@ -1,0 +1,53 @@
+import { config } from './config.js';
+import { leer } from './db.js';
+
+export class ErrorApi extends Error {
+  constructor(code, message, red = false) {
+    super(message || code);
+    this.name = 'ErrorApi';
+    this.code = code;
+    this.red = red;
+  }
+}
+
+// Una conexión colgada (ascensor, wifi de portal) no puede dejar esperando para siempre, por ejemplo al cerrar sesión.
+export const TIEMPO_MAX_MS = 8000;
+
+/** POST {action, token, payload}. Devuelve `data` o lanza ErrorApi (sin_conexion si pasan 8 s). */
+export async function llamar(accion, payload = {}) {
+  const token = (await leer('token').catch(() => null)) || null;
+  const control = new AbortController();
+  const reloj = setTimeout(() => control.abort(), TIEMPO_MAX_MS);
+  try {
+    return await pedir(accion, payload, token, control.signal);
+  } finally {
+    clearTimeout(reloj);
+  }
+}
+
+async function pedir(accion, payload, token, signal) {
+  let resp;
+  try {
+    resp = await fetch(config.apiUrl, {
+      signal,
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: accion, token, payload }),
+    });
+  } catch {
+    throw new ErrorApi('sin_conexion', 'Sin conexión', true);
+  }
+  if (!resp.ok) throw new ErrorApi('sin_conexion', `Respuesta HTTP ${resp.status}`, true);
+  let cuerpo;
+  try {
+    cuerpo = await resp.json();
+  } catch {
+    if (signal.aborted) throw new ErrorApi('sin_conexion', 'Sin conexión', true);
+    throw new ErrorApi('respuesta_invalida', 'El servidor devolvió una respuesta ilegible', false);
+  }
+  if (!cuerpo || cuerpo.ok !== true) {
+    const e = (cuerpo && cuerpo.error) || {};
+    throw new ErrorApi(e.code || 'error', e.message || 'Error del servidor', false);
+  }
+  return cuerpo.data;
+}

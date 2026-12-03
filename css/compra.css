@@ -1,0 +1,72 @@
+/* Hallmark · shape: app screen · genre: editorial · theme: Garden (deal 1/3, seed nuestro-hogar-app-familiar-e3b6·2982473e·2026-12-03·r0) · Pantalla Compra (Tarea 10): mismos tokens y piezas que app.css, solo lo propio de la compra */
+
+.compra-grupo { font-size: var(--text-lg); font-weight: 600; color: var(--color-ink); }
+
+/* Fila de la lista y del catálogo: círculo de un toque + cuerpo que abre la hoja, separados por la regla fina */
+.compra-fila { display: flex; align-items: stretch; gap: var(--space-2xs); min-height: 56px; }
+.compra-fila__circulo {
+  flex: none; display: grid; place-items: center; width: 48px; min-height: 48px; align-self: center;
+  border: 0; background: none; padding: 0; color: var(--color-accent); cursor: pointer; border-radius: var(--radius-pill);
+  transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+}
+.compra-fila__circulo:hover { background: var(--tint-moss); }
+.compra-fila__circulo:active { transform: scale(0.92); }
+.compra-fila__circulo:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.compra-fila__circulo[aria-pressed="true"] svg { fill: currentColor; }
+.compra-fila__cuerpo {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-sm); min-height: 56px;
+  padding-block: var(--space-xs); padding-inline: var(--space-2xs);
+  border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-card);
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+.compra-fila__cuerpo:hover { background: var(--color-paper-2); }
+.compra-fila__cuerpo:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.compra-fila__cuerpo--texto { cursor: default; }
+.compra-fila__cuerpo--texto:hover { background: none; }
+.compra-fila > .btn { align-self: center; flex: none; }
+
+/* Metadatos como elementos sueltos, sin separadores pegados al texto */
+.compra-fila__meta { display: flex; flex-wrap: wrap; column-gap: var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
+.compra-fila__quien {
+  flex: none; display: grid; place-items: center; min-width: 28px; height: 28px; padding-inline: var(--space-3xs);
+  border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-pill);
+  font-size: var(--text-xs); font-weight: 600; color: var(--color-ink-2);
+}
+.compra-fila__coste { flex: none; color: var(--color-ink-2); text-align: right; }
+
+/* Buscador y resultados */
+.compra-resultados { display: flex; flex-direction: column; gap: var(--space-sm); }
+.compra-nuevo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); }
+
+/* Pie con la estimación: cifras en elementos separados */
+.compra-pie { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; }
+.compra-pie__cifras { display: flex; flex-direction: column; gap: var(--space-3xs); }
+.compra-pie__total { font-size: var(--text-xl); font-weight: 600; color: var(--color-ink); }
+
+/* Hojas */
+.compra-hoja { display: flex; flex-direction: column; gap: var(--space-sm); }
+.compra-hoja__fila { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); align-items: start; }
+.compra-hoja__comprar { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); }
+.compra-peligro { color: var(--color-error); }
+.compra-peligro:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* Preparar: habitual conmutable */
+.compra-habitual[aria-pressed="true"] { background: var(--tint-moss); }
+.compra-habitual svg { flex: none; color: var(--color-accent); }
+
+/* Primer uso: productos típicos marcables */
+.compra-marcable { display: flex; align-items: center; gap: var(--space-sm); min-height: 52px; padding-inline: var(--space-2xs); cursor: pointer; }
+.compra-marcable input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--color-accent); }
+.compra-marcable input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .compra-fila__circulo, .compra-fila__cuerpo { transition: none; }
+  .compra-fila__circulo:active { transform: none; }
+}
+
+/* Deja libre el final de la página mientras el aviso flota, para que el resumen siga a mano */
+.compra-espacio-aviso { min-height: 96px; }
+
+/* La cruz nativa del buscador sale en azul del navegador: fuera */
+.campo__control[type="search"]::-webkit-search-cancel-button,
+.campo__control[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }

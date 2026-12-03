@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Nuestro Hogar</title>
+  <meta name="description" content="La casa en un vistazo: la compra compartida, el día de hoy y lo que toca.">
+  <meta name="theme-color" content="#f7f1df" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#110f09" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Hogar">
+  <meta name="referrer" content="no-referrer">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="preload" href="fonts/hanken-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/vollkorn-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
+  <script>
+    // Modo antes del primer pintado, para que no parpadee: data-mode es siempre «light» o «dark».
+    // Guardado ('nh-modo'), o el del sistema si es automático.
+    try {
+      var m = localStorage.getItem('nh-modo');
+      if (m !== 'light' && m !== 'dark') m = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.mode = m;
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <div id="app">
+    <noscript><div class="noscript"><h1>Nuestro Hogar</h1><p>Esta aplicación necesita JavaScript activado.</p></div></noscript>
+  </div>
+  <!-- Lógica compartida con el servidor (scripts clásicos que cuelgan de NH) -->
+  <script src="core/00-util.js"></script>
+  <script src="core/15-seeds.js"></script>
+  <script src="core/50-shopping.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
