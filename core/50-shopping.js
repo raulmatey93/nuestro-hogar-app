@@ -146,8 +146,37 @@ NH.shopping = (function () {
     return { mutaciones: mutaciones };
   }
 
+  /** Devolver a la lista una compra marcada por error (sin cerrar): se borra la compra y, si el producto no
+   *  está ya en la lista, vuelve con su cantidad. Id nuevo: la fila vieja de la lista está borrada y un upsert no la revive. */
+  function planDevolverALista(compra, lista, opts) {
+    if (!compra || compra.borrado || compra.sesionId || !compra.productoId) return { mutaciones: [] };
+    var mutaciones = [{ id: opts.uuid(), table: 'Compras', op: 'delete', rowId: compra.id, fields: {} }];
+    var yaEsta = vivos(lista).some(function (l) { return l.productoId === compra.productoId; });
+    if (!yaEsta) {
+      mutaciones.push({
+        id: opts.uuid(), table: 'Lista', op: 'upsert', rowId: opts.uuid(),
+        fields: { productoId: compra.productoId, cantidad: isNum(compra.cantidad) ? compra.cantidad : 1, unidad: compra.unidad || '', urgente: false, nota: '' }
+      });
+    }
+    return { mutaciones: mutaciones };
+  }
+
+  /** Eliminar una compra cerrada a mano: sus productos y el gasto que creó en Dinero (mismo id que la sesión).
+   *  Las de un ticket importado ('ticket:…') no: el ticket es el comprobante y se gestiona aparte. */
+  function planEliminarCompra(compras, sesionId, movimientos, opts) {
+    if (!sesionId || /^ticket:/.test(sesionId)) return { mutaciones: [] };
+    var mutaciones = vivos(compras).filter(function (c) { return c.sesionId === sesionId; }).map(function (c) {
+      return { id: opts.uuid(), table: 'Compras', op: 'delete', rowId: c.id, fields: {} };
+    });
+    if (vivos(movimientos).some(function (m) { return m.id === sesionId; })) {
+      mutaciones.push({ id: opts.uuid(), table: 'Movimientos', op: 'delete', rowId: sesionId, fields: {} });
+    }
+    return { mutaciones: mutaciones };
+  }
+
   return {
     suggestions: suggestions, habituales: habituales, estimate: estimate, unitPrice: unitPrice,
-    findProduct: findProduct, planComprar: planComprar, planCerrarCompra: planCerrarCompra
+    findProduct: findProduct, planComprar: planComprar, planCerrarCompra: planCerrarCompra,
+    planDevolverALista: planDevolverALista, planEliminarCompra: planEliminarCompra
   };
 })();

@@ -7,7 +7,7 @@ import { parsearPrecio, comprasSinCerrar } from '../lib/compra.js';
 const aTexto = (n) => (typeof n === 'number' && Number.isFinite(n) ? String(n).replace('.', ',') : '');
 
 /** Hoja de edición de una línea de la lista (un toque en la fila). */
-export function HojaEditarItem({ item, producto, onCerrar, onGuardar, onComprar }) {
+export function HojaEditarItem({ item, producto, onCerrar, onGuardar, onComprar, onQuitar }) {
   const [f, setF] = useState(null);
   const [error, setError] = useState('');
   const id = item ? item.id : null;
@@ -52,6 +52,7 @@ export function HojaEditarItem({ item, producto, onCerrar, onGuardar, onComprar 
             ayuda="Por unidad, en euros. Déjalo vacío si no lo sabes" error=${error} />
           <${Boton} icono="check" onClick=${comprar}>Marcar comprado<//>
         </div>
+        <${Boton} tipo="texto" icono="basura" class="compra-peligro compra-hoja__accion" onClick=${onQuitar}>Quitar de la lista<//>
       </div>`}
   <//>`;
 }

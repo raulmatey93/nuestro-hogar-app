@@ -65,7 +65,7 @@ export function Lista({ buscar }) {
   const hoy = hoyMadrid();
   const NH = globalThis.NH;
 
-  // Marcar comprado: se oculta la fila y las mutaciones se aplican a los 5 s, al salir o al ocultar la página.
+  // Marcar comprado o quitar: se oculta la fila y las mutaciones se aplican a los 5 s, al salir o al ocultar la página.
   const aplicarUna = (clave) => {
     const p = pend.current.get(clave);
     if (!p) return;
@@ -98,16 +98,26 @@ export function Lista({ buscar }) {
     }
   }, [buscar]);
 
+  const posponer = (clave, plan, texto, comprado) => {
+    if (pend.current.has(clave) || !plan.mutaciones.length) return;
+    const timer = setTimeout(() => {
+      aplicarUna(clave);
+      if (montado.current) setOcultos((o) => o.filter((x) => x.clave !== clave));
+    }, ESPERA_DESHACER);
+    pend.current.set(clave, { plan, timer });
+    setOcultos((o) => [...o, { clave, texto, comprado }]);
+  };
+  const nombreDe = (producto) => (producto ? producto.nombre : 'Producto');
+
   const marcar = (item, producto, precio) => {
     if (pend.current.has(item.id)) return;
     const plan = NH.shopping.planComprar(item, producto, compras, { precio, fecha: hoy, uuid });
-    if (!plan.mutaciones.length) return;
-    const timer = setTimeout(() => {
-      aplicarUna(item.id);
-      if (montado.current) setOcultos((o) => o.filter((x) => x.clave !== item.id));
-    }, ESPERA_DESHACER);
-    pend.current.set(item.id, { plan, timer });
-    setOcultos((o) => [...o, { clave: item.id, nombre: producto ? producto.nombre : 'Producto' }]);
+    posponer(item.id, plan, `Comprado: ${nombreDe(producto)}`, true);
+  };
+
+  // Quitar sin comprarlo (añadido por error o ya no hace falta): no deja nada en el historial.
+  const quitar = (item, producto) => {
+    posponer(item.id, { mutaciones: [{ table: 'Lista', op: 'delete', rowId: item.id }] }, `Quitado de la lista: ${nombreDe(producto)}`, false);
   };
 
   const deshacer = () => {
@@ -182,6 +192,11 @@ export function Lista({ buscar }) {
     setEditandoId(null);
   };
 
+  const quitarDesdeHoja = () => {
+    quitar(editando, productoEditando);
+    setEditandoId(null);
+  };
+
   const abrirCierre = () => { volcar(); setCerrando(true); };
 
   const cerrarCompra = ({ total, tienda, fecha }) => {
@@ -198,6 +213,7 @@ export function Lista({ buscar }) {
   const cargando = carga === 'cargando';
   const fallo = carga === 'error';
   const ultimo = ocultos[ocultos.length - 1];
+  const compradosOcultos = ocultos.some((o) => o.comprado);
 
   return html`
     <section class="bloque" aria-label="Añadir a la lista">
@@ -243,16 +259,16 @@ export function Lista({ buscar }) {
         ${est.conPrecio > 0 ? html`<span class="compra-pie__total num">≈ ${euros(est.total)}</span>` : html`<span class="compra-pie__total">Sin precios todavía</span>`}
         <span class="texto-2 num">${est.conPrecio} de ${est.conPrecio + est.sinPrecio} con precio</span>
         ${sinSesion.length > 0 && html`<span class="texto-2 num">${sinSesion.length === 1 ? '1 producto comprado sin cerrar' : `${sinSesion.length} productos comprados sin cerrar`}</span>`}
-        ${sinSesion.length === 0 && ocultos.length === 0 && html`<span class="texto-2">Marca lo que compres para poder cerrar la compra</span>`}
+        ${sinSesion.length === 0 && !compradosOcultos && html`<span class="texto-2">Marca lo que compres para poder cerrar la compra</span>`}
       </div>
-      <${Boton} tipo="primario" icono="carrito" disabled=${sinSesion.length === 0 && ocultos.length === 0} onClick=${abrirCierre}>Cerrar compra<//>
+      <${Boton} tipo="primario" icono="carrito" disabled=${sinSesion.length === 0 && !compradosOcultos} onClick=${abrirCierre}>Cerrar compra<//>
     </section>`}
 
     <${HojaEditarItem} item=${editando} producto=${productoEditando} onCerrar=${() => setEditandoId(null)}
-      onGuardar=${guardarEdicion} onComprar=${comprarDesdeHoja} />
+      onGuardar=${guardarEdicion} onComprar=${comprarDesdeHoja} onQuitar=${quitarDesdeHoja} />
     <${HojaCerrar} abierta=${cerrando} compras=${compras} fechaInicial=${fechaDelCierre} resumen=${resumenPrecios(sinCerrar)} totalInicial=${totalSugerido(sinCerrar)}
       tiendaInicial=${tiendaFrecuente(sinCerrar)} onCerrar=${() => setCerrando(false)} onConfirmar=${cerrarCompra} />
-    ${ultimo ? html`<${Aviso} texto=${`Comprado: ${ultimo.nombre}`} accion="Deshacer" onAccion=${deshacer} />`
+    ${ultimo ? html`<${Aviso} texto=${ultimo.texto} accion="Deshacer" onAccion=${deshacer} />`
       : mensaje ? html`<${Aviso} texto=${mensaje} />` : null}
     ${(ultimo || mensaje) && html`<div class="compra-espacio-aviso" aria-hidden="true"></div>`}`;
 }
