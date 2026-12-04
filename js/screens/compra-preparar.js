@@ -17,7 +17,7 @@ export function Preparar() {
   const hoy = hoyMadrid();
 
   const sugerencias = useMemo(() => NH.shopping.suggestions(productos, compras, lista, hoy), [productos, compras, lista, hoy]);
-  const habituales = useMemo(() => NH.shopping.habituales(productos, compras, 40), [productos, compras]);
+  const habituales = useMemo(() => NH.shopping.habituales(productos, compras, 40, hoy), [productos, compras, hoy]);
   const porId = useMemo(() => new Map(productos.map((p) => [p.id, p])), [productos]);
 
   const anadir = (producto) => anadirALista(lista, producto, { insertar, cambiar });
@@ -34,7 +34,7 @@ export function Preparar() {
     <section class="bloque" aria-labelledby="prep-sugerencias">
       <div class="bloque__cabecera"><h2 id="prep-sugerencias">Quizá te falta</h2></div>
       ${sugerencias.length === 0 ? html`<${Vacio} titulo="Sin sugerencias por ahora"
-        texto="Aparecerán cuando hayas comprado un producto en tres días distintos y toque repetirlo." />` : html`
+        texto="Salen de lo que compráis a menudo y habéis comprado en los dos últimos meses, cuando toca repetirlo." />` : html`
       <ul class="filas">
         ${sugerencias.map((s) => html`<li class="compra-fila">
           <div class="compra-fila__cuerpo compra-fila__cuerpo--texto">

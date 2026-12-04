@@ -1,6 +1,6 @@
 // Agenda · pestaña Calendario: eventos de Google Calendar en vistas de día, semana y mes, con conflictos,
 // tareas con fecha y paquetes que llegan (solo lectura) y alta o edición en una hoja.
-import { html, useEffect, useMemo, useState } from '../vendor/standalone.module.js';
+import { html, useEffect, useMemo, useRef, useState } from '../vendor/standalone.module.js';
 import { Boton, Chip } from '../ui/controls.js';
 import { Icono } from '../ui/icons.js';
 import { Cargando, ErrorEstado, Vacio } from '../ui/states.js';
@@ -13,7 +13,10 @@ import { EventoHoja } from './agenda-evento.js';
 const agenda = () => globalThis.NH.agenda;
 const DIAS_CORTOS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
 const DIAS_INICIAL = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
-const VISTAS = [['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']];
+// El mes va primero: es lo que se abre, con el día elegido y lo que viene debajo.
+const VISTAS = [['mes', 'Mes'], ['semana', 'Semana'], ['dia', 'Día']];
+const DIAS_PROXIMOS = 30; // cuánto mira «Próximos días» desde el día elegido
+const MAX_DIAS_PROXIMOS = 8; // y cuántos días con algo enseña como mucho
 // Una tarea con fecha deja de ser pendiente en estos estados (el módulo de tareas decide los suyos).
 // Estados de Tareas (core/80-tareas.js): 'pendiente' (o vacío) | 'hecha'. La pausa va en pausadaHasta.
 const TAREA_CERRADA = ['hecha'];
@@ -130,7 +133,7 @@ function VistaSemana({ fecha, eventos, tareas, paquetes, hoyIso, ...resto }) {
   </div>`;
 }
 
-function VistaMes({ fecha, eventos, tareas, paquetes, hoyIso, conflictosPorId, onIrADia }) {
+function VistaMes({ fecha, eventos, tareas, paquetes, hoyIso, conflictosPorId, onElegir }) {
   const m = agenda().mes(eventos, fecha);
   return html`<table class="agenda-mes" aria-label=${mesAnio(fecha)}>
     <thead><tr>${DIAS_INICIAL.map((l, i) => html`<th scope="col" abbr=${DIAS_CORTOS[i]}>${l}</th>`)}</tr></thead>
@@ -143,9 +146,9 @@ function VistaMes({ fecha, eventos, tareas, paquetes, hoyIso, conflictosPorId, o
           nPaquetes ? `${nPaquetes} ${nPaquetes === 1 ? 'paquete' : 'paquetes'}` : '', choque ? 'con conflicto' : '']
           .filter(Boolean).join(', ');
         return html`<td>
-          <button type="button" class=${'agenda-mes__dia' + (d.delMes ? '' : ' agenda-mes__dia--fuera') + (d.fecha === hoyIso ? ' agenda-mes__dia--hoy' : '')}
+          <button type="button" class=${'agenda-mes__dia' + (d.delMes ? '' : ' agenda-mes__dia--fuera') + (d.fecha === hoyIso ? ' agenda-mes__dia--hoy' : '') + (d.fecha === fecha ? ' agenda-mes__dia--elegido' : '')}
             aria-label=${`${cap(fechaLarga(d.fecha))}: ${resumen}`} aria-current=${d.fecha === hoyIso ? 'date' : null}
-            onClick=${() => onIrADia(d.fecha)}>
+            aria-pressed=${d.fecha === fecha ? 'true' : 'false'} onClick=${() => onElegir(d.fecha)}>
             <span class="num">${dia(d.fecha)}</span>
             <span class="agenda-mes__marcas" aria-hidden="true">
               ${Array.from({ length: Math.min(3, d.total) }, () => html`<i class="agenda-mes__punto"></i>`)}
@@ -160,18 +163,64 @@ function VistaMes({ fecha, eventos, tareas, paquetes, hoyIso, conflictosPorId, o
   </table>`;
 }
 
+const tituloDia = (f, hoyIso) => {
+  const largo = fechaLarga(f);
+  if (f === hoyIso) return `Hoy, ${largo}`;
+  if (f === agenda().sumarDias(hoyIso, 1)) return `Mañana, ${largo}`;
+  return cap(largo);
+};
+
+/** Bajo el mes: lo del día elegido y, después, los próximos días que tienen algo. */
+function DiaYProximos({ fecha, eventos, tareas, paquetes, hoyIso, onNuevo, ...resto }) {
+  const delDia = agenda().delDia(eventos, fecha);
+  const tareasDia = tareas.get(fecha) || [];
+  const paquetesDia = paquetes.get(fecha) || [];
+  const vacio = delDia.length + tareasDia.length + paquetesDia.length === 0;
+
+  const desde = agenda().sumarDias(fecha, 1);
+  const hasta = agenda().sumarDias(fecha, DIAS_PROXIMOS);
+  const porDia = new Map(agenda().proximos(eventos, desde, hasta).map((d) => [d.fecha, d.eventos]));
+  for (const m of [tareas, paquetes]) for (const f of m.keys()) if (f >= desde && f <= hasta && !porDia.has(f)) porDia.set(f, []);
+  const dias = [...porDia.keys()].sort().slice(0, MAX_DIAS_PROXIMOS);
+
+  return html`<section class="agenda-elegido" id="agenda-elegido" aria-labelledby="agenda-elegido-titulo">
+      <h3 id="agenda-elegido-titulo" class="agenda-seccion">${tituloDia(fecha, hoyIso)}</h3>
+      ${vacio
+        ? html`<div class="agenda-elegido__vacio"><p class="texto-2">Nada este día.</p>
+            <${Boton} tipo="texto" icono="plus" onClick=${onNuevo}>Añadir un evento<//></div>`
+        : html`<${ListaDia} fecha=${fecha} eventos=${delDia} tareas=${tareasDia} paquetes=${paquetesDia} ...${resto} />`}
+    </section>
+    <section class="agenda-proximos" aria-labelledby="agenda-proximos-titulo">
+      <h3 id="agenda-proximos-titulo" class="agenda-seccion">Próximos días</h3>
+      ${dias.length === 0
+        ? html`<p class="texto-2">Nada más en los ${DIAS_PROXIMOS} días siguientes.</p>`
+        : dias.map((f) => html`<section class="agenda-proximos__dia" key=${f} aria-labelledby=${'prox-' + f}>
+            <h4 id=${'prox-' + f} class="agenda-proximos__titulo">
+              <button type="button" class="agenda-proximos__ir" onClick=${() => resto.onElegir(f)}>${tituloDia(f, hoyIso)}</button>
+            </h4>
+            <${ListaDia} fecha=${f} eventos=${porDia.get(f)} tareas=${tareas.get(f) || []} paquetes=${paquetes.get(f) || []} ...${resto} />
+          </section>`)}
+    </section>`;
+}
+
 export function Calendario({ query }) {
   const hoyIso = hoyMadrid();
   const personas = useTabla('Personas');
   const tareas = useTabla('Tareas');
   const pedidos = useTabla('Pedidos');
-  const [vista, setVista] = useState('dia');
+  const [vista, setVista] = useState('mes');
   const [fecha, setFecha] = useState(hoyIso);
   const [persona, setPersona] = useState('todos');
   const [hoja, setHoja] = useState({ abierta: false, evento: null, fecha: hoyIso });
   const [aviso, setAviso] = useState('');
 
-  const rango = useMemo(() => agenda().rangoVista(vista, fecha), [vista, fecha]);
+  // En el mes también hacen falta los próximos días, que pueden pasar del final de la cuadrícula.
+  const rango = useMemo(() => {
+    const r = agenda().rangoVista(vista, fecha);
+    if (vista !== 'mes') return r;
+    const finProximos = agenda().sumarDias(fecha, DIAS_PROXIMOS);
+    return { desde: r.desde, hasta: finProximos > r.hasta ? finProximos : r.hasta };
+  }, [vista, fecha]);
   const datos = useAgenda(rango);
 
   const nombres = useMemo(() => new Map([['comun', 'Común'], ...personas.map((p) => [p.id, p.nombre])]), [personas]);
@@ -230,6 +279,16 @@ export function Calendario({ query }) {
   };
   const enHoy = rango.desde <= hoyIso && hoyIso <= rango.hasta;
   const irADia = (f) => { setFecha(f); setVista('dia'); };
+  // Al tocar un día del mes, su lista (debajo de la cuadrícula) se trae a la vista.
+  const traerElegido = useRef(false);
+  const elegir = (f) => { traerElegido.current = true; setFecha(f); };
+  useEffect(() => {
+    if (!traerElegido.current) return;
+    traerElegido.current = false;
+    const el = document.getElementById('agenda-elegido');
+    const quieto = globalThis.matchMedia && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (el) el.scrollIntoView({ block: 'nearest', behavior: quieto ? 'auto' : 'smooth' });
+  }, [fecha]);
 
   const alGuardar = ({ evento, conflictos: cs, borrado }) => {
     setHoja({ abierta: false, evento: null, fecha });
@@ -242,10 +301,10 @@ export function Calendario({ query }) {
   let contenido;
   if (datos.listo) {
     const comun = { eventos: visibles, tareas: tareasPorDia, paquetes: paquetesPorDia, nombres, conflictosPorId, porId, hoyIso,
-      onAbrir: (ev) => setHoja({ abierta: true, evento: ev, fecha }), onNuevo: () => abrirNuevo(fecha), onIrADia: irADia };
+      onAbrir: (ev) => setHoja({ abierta: true, evento: ev, fecha }), onNuevo: () => abrirNuevo(fecha), onIrADia: irADia, onElegir: elegir };
     contenido = vista === 'dia' ? html`<${VistaDia} fecha=${fecha} ...${comun} />`
       : vista === 'semana' ? html`<${VistaSemana} fecha=${fecha} ...${comun} />`
-      : html`<${VistaMes} fecha=${fecha} ...${comun} />`;
+      : html`<${VistaMes} fecha=${fecha} ...${comun} /><${DiaYProximos} fecha=${fecha} ...${comun} />`;
   } else if (datos.cargando) {
     contenido = html`<${Cargando} filas=${4} etiqueta="Cargando la agenda" />`;
   } else {
@@ -267,7 +326,7 @@ export function Calendario({ query }) {
       <${Boton} tipo="texto" icono="atras" etiqueta="Anterior" onClick=${() => mover(-1)} />
       <h2 class="agenda__titulo" aria-live="polite">${tituloPeriodo(vista, fecha, hoyIso)}</h2>
       <${Boton} tipo="texto" icono="flecha" etiqueta="Siguiente" onClick=${() => mover(1)} />
-      <${Boton} tipo="texto" disabled=${enHoy && (vista !== 'dia' || fecha === hoyIso)} onClick=${() => setFecha(hoyIso)}>Hoy<//>
+      <${Boton} tipo="texto" disabled=${vista === 'semana' ? enHoy : fecha === hoyIso} onClick=${() => setFecha(hoyIso)}>Hoy<//>
     </div>
     <div class="chips chips--desliza" role="group" aria-label="Filtrar por persona">
       <${Chip} activo=${persona === 'todos'} onClick=${() => setPersona('todos')}>Todos<//>

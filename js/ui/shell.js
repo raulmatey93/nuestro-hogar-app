@@ -54,7 +54,7 @@ export function Shell({ ruta, destinos, acciones = [], sync, aviso, children }) 
     <nav class="tabbar" style=${`--n:${destinos.length}`} aria-label="Secciones">
       ${destinos.map((d) => html`<a class="tabbar__item" href=${'#' + d.ruta}
         aria-current=${activo(ruta, d) ? 'page' : null}>
-        <span class="tabbar__icono"><${Icono} nombre=${d.icono} tam=${22} /></span>${d.etiqueta}</a>`)}
+        <span class="tabbar__icono"><${Icono} nombre=${d.icono} tam=${22} /></span><span class="tabbar__texto">${d.etiqueta}</span></a>`)}
     </nav>
 
     <${Hoja} abierta=${panel} titulo="Añadir" onCerrar=${() => setPanel(false)}>

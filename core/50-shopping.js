@@ -23,7 +23,13 @@ NH.shopping = (function () {
     return por;
   }
 
-  function suggestions(productos, compras, lista, hoyIso) {
+  // Lo que no se compra desde hace más de 2 meses ya no es costumbre: ni se sugiere ni cuenta como habitual.
+  var VENTANA_DIAS = 60;
+  // El ritmo de compra sale de las últimas veces, no de todo el historial: las costumbres cambian.
+  var INTERVALOS_RECIENTES = 5;
+
+  function suggestions(productos, compras, lista, hoyIso, opts) {
+    var ventana = opts && isNum(opts.diasMax) ? opts.diasMax : VENTANA_DIAS;
     var enLista = {};
     vivos(lista).forEach(function (l) { enLista[l.productoId] = true; });
     var fechas = fechasPorProducto(compras);
@@ -34,10 +40,10 @@ NH.shopping = (function () {
       if (ds.length < 3) return;
       var intervalos = [];
       for (var i = 1; i < ds.length; i++) intervalos.push(U.daysBetween(ds[i - 1], ds[i]));
-      var mediana = U.median(intervalos);
+      var mediana = U.median(intervalos.slice(-INTERVALOS_RECIENTES));
       if (!(mediana > 0)) return;
       var desde = U.daysBetween(ds[ds.length - 1], hoyIso);
-      if (desde < 0) return;
+      if (desde < 0 || desde > ventana) return;
       var ratio = desde / mediana;
       if (desde >= 0.85 * mediana) {
         out.push({ productoId: p.id, nombre: p.nombre, medianaDias: mediana, diasDesde: desde, ratio: ratio });
@@ -47,10 +53,15 @@ NH.shopping = (function () {
     return out;
   }
 
-  function habituales(productos, compras, limite) {
+  /** Con hoyIso solo cuentan las compras de los últimos VENTANA_DIAS; sin él, todo el historial. */
+  function habituales(productos, compras, limite, hoyIso) {
     var max = limite === undefined || limite === null ? 40 : limite;
     var veces = {};
-    vivos(compras).forEach(function (c) { if (c.productoId) veces[c.productoId] = (veces[c.productoId] || 0) + 1; });
+    vivos(compras).forEach(function (c) {
+      if (!c.productoId) return;
+      if (hoyIso && !(c.fecha && U.daysBetween(c.fecha, hoyIso) <= VENTANA_DIAS)) return;
+      veces[c.productoId] = (veces[c.productoId] || 0) + 1;
+    });
     var out = [];
     vivos(productos).forEach(function (p) {
       var v = veces[p.id] || 0;

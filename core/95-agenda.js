@@ -307,6 +307,19 @@ NH.agenda = (function () {
     return { mes: fecha.slice(0, 7), desde: desde, hasta: hasta, semanas: semanas };
   }
 
+  /** Días de [desde, hasta] con eventos, en orden: [{ fecha, eventos }]. Un evento de varios días sale solo
+   *  en el primero del tramo, para que unas vacaciones no llenen la lista de próximos. */
+  function proximos(eventos, desde, hasta) {
+    var porDia = {};
+    (eventos || []).forEach(function (ev) {
+      var d = diasDe(ev);
+      if (d.ultimo < desde || d.primero > hasta) return;
+      var f = d.primero < desde ? desde : d.primero;
+      (porDia[f] = porDia[f] || []).push(ev);
+    });
+    return Object.keys(porDia).sort().map(function (f) { return { fecha: f, eventos: porDia[f].sort(orden) }; });
+  }
+
   /** Rango (días) que cubre cada vista alrededor de `fecha`. */
   function rangoVista(vista, fecha) {
     if (vista === 'semana') { var s = lunesDe(fecha); return { desde: s, hasta: sumarDias(s, 6) }; }
@@ -495,7 +508,7 @@ NH.agenda = (function () {
     sumarDias: sumarDias, diasEntre: diasEntre, diaSemana: diaSemana, lunesDe: lunesDe,
     primeroDeMes: primeroDeMes, ultimoDeMes: ultimoDeMes, ventana: ventana,
     desdeDeps: desdeDeps, paraDeps: paraDeps, validar: validar,
-    diasDe: diasDe, delDia: delDia, semana: semana, mes: mes, rangoVista: rangoVista,
+    diasDe: diasDe, delDia: delDia, semana: semana, mes: mes, proximos: proximos, rangoVista: rangoVista,
     conflictos: conflictos, idsEnConflicto: idsEnConflicto
   };
 })();

@@ -4,7 +4,7 @@ import { useRuta, navegar } from './router.js';
 import { Shell } from './ui/shell.js';
 import { Boton } from './ui/controls.js';
 import { Vacio } from './ui/states.js';
-import { iniciar, useEstadoSync, descartarRechazos, useGuardia, descartarGuardia } from './store.js';
+import { iniciar, useEstadoSync, useTabla, descartarRechazos, useGuardia, descartarGuardia } from './store.js';
 import * as db from './db.js';
 import { config } from './config.js';
 import { aplicarModo, textoRechazos } from './lib/acceso.js';
@@ -22,13 +22,14 @@ import { Paquetes } from './screens/paquetes.js';
 import { Gasolina } from './screens/gasolina.js';
 import { Documentos } from './screens/documentos.js';
 
-// Las pantallas de Más (casa, piscina…) marcan «Más» como activo en la barra.
+// Las pantallas de Más (dinero, casa, piscina…) marcan «Más» como activo en la barra.
 const RUTAS_MAS = SECCIONES_MAS.map((s) => s.ruta);
-const DESTINOS = [
+// La pestaña del bebé lleva su nombre, sacado de Personas (rol «bebé»); sin él, «Bebé». Solo el primer nombre: la barra es estrecha.
+const destinos = (nombreBebe) => [
   { ruta: '/hoy', etiqueta: 'Hoy', icono: 'casa' },
   { ruta: '/compra', etiqueta: 'Compra', icono: 'carrito' },
   { ruta: '/agenda', etiqueta: 'Agenda', icono: 'calendario' },
-  { ruta: '/dinero', etiqueta: 'Dinero', icono: 'cartera' },
+  { ruta: '/bebe', etiqueta: String(nombreBebe || '').trim().split(/\s+/)[0] || 'Bebé', icono: 'bebe' },
   { ruta: '/mas', etiqueta: 'Más', icono: 'mas', tambien: RUTAS_MAS },
 ];
 
@@ -78,6 +79,8 @@ function NoEncontrada() {
 function App({ inicial }) {
   const r = useRuta();
   const sync = useEstadoSync();
+  const personas = useTabla('Personas');
+  const bebe = globalThis.NH.bebe.bebe(personas);
   const guardia = useGuardia();
   const [acceso, setAcceso] = useState(inicial);
   const [nueva, setNueva] = useState(null);
@@ -101,7 +104,7 @@ function App({ inicial }) {
     ? { texto: textoRechazos(sync.rechazos), accion: 'Entendido', onAccion: descartarRechazos }
     : nueva ? { texto: 'Nueva versión disponible', accion: 'Actualizar', onAccion: () => nueva.postMessage('SKIP_WAITING') } : null;
 
-  return html`<${Shell} ruta=${r.ruta} destinos=${DESTINOS} acciones=${acciones} sync=${sync} aviso=${aviso}>
+  return html`<${Shell} ruta=${r.ruta} destinos=${destinos(bebe && bebe.nombre)} acciones=${acciones} sync=${sync} aviso=${aviso}>
     ${Pantalla && html`<${Pantalla} ruta=${r.ruta} partes=${r.partes} query=${r.query} />`}
   <//>`;
 }

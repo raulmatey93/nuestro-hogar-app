@@ -59,6 +59,28 @@
 .agenda-mes__dia:hover { background: var(--color-paper-2); }
 .agenda-mes__dia--fuera { color: var(--color-muted); border-color: transparent; }
 .agenda-mes__dia--hoy { border-color: var(--color-accent); background: var(--tint-moss); font-weight: 600; }
+/* El día elegido: relleno de tinta, para que se distinga de «hoy» (borde y fondo suave) también sin color. */
+.agenda-mes__dia--elegido, .agenda-mes__dia--elegido:hover { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-paper); }
+.agenda-mes__dia--elegido .agenda-mes__marcas { color: var(--color-paper); }
+.agenda-mes__dia--elegido .agenda-mes__punto { background: var(--color-paper); }
+.agenda-mes__dia--elegido .agenda-mes__punto--tarea { background: none; border-color: var(--color-paper); }
+
+/* Bajo el mes: el día elegido y los próximos días */
+.agenda-seccion {
+  margin: 0; font-family: var(--font-display); font-size: var(--text-lg); font-weight: var(--display-weight);
+  letter-spacing: var(--tracking-display); color: var(--color-ink);
+}
+.agenda-elegido, .agenda-proximos { display: flex; flex-direction: column; gap: var(--space-xs); scroll-margin-block: var(--space-md) var(--alto-barra); }
+.agenda-elegido__vacio { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-xs); }
+.agenda-elegido__vacio .texto-2 { margin: 0; }
+.agenda-proximos__dia { display: flex; flex-direction: column; gap: var(--space-3xs); }
+.agenda-proximos__titulo { margin: 0; font-size: var(--text-md); font-weight: 600; }
+.agenda-proximos__ir {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-xs); margin-inline-start: calc(-1 * var(--space-xs));
+  border: 0; border-radius: var(--radius-card); background: none; color: var(--color-ink); font: inherit; cursor: pointer;
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+.agenda-proximos__ir:hover { background: var(--color-paper-2); }
 .agenda-mes__marcas { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--space-3xs); min-height: 10px; color: var(--color-ink-2); }
 .agenda-mes__punto { display: block; width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--color-accent); }
 .agenda-mes__punto--tarea { background: none; border: var(--rule-hair) solid var(--color-muted); }

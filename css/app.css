@@ -68,6 +68,7 @@ h2 { font-size: var(--text-lg); }
   min-height: var(--alto-barra); color: var(--color-muted); text-decoration: none; font-size: var(--text-xs); font-weight: 500;
   transition: color var(--dur-short) var(--ease-out);
 }
+.tabbar__texto { max-width: 100%; padding-inline: var(--space-3xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tabbar__icono { display: grid; place-items: center; width: 56px; height: 30px; border-radius: var(--radius-pill); transition: background-color var(--dur-short) var(--ease-out); }
 .tabbar__item:hover { color: var(--color-ink-2); }
 .tabbar__item[aria-current="page"] { color: var(--color-ink); }
